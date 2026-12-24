@@ -1,10 +1,10 @@
-"""Build dashboard/app.js from dashboard/dashboard.html.
+"""Build dashboard/app.js from dashboard/source.html.
 
 FlexiFunnels rewrites inline <script> code when it saves a page (it collapses whitespace and has
-broken identifiers), so the page only embeds dashboard/embed.html, which loads app.js from jsDelivr.
-dashboard.html stays the editable source and also works as a standalone page.
+broken identifiers), so the page only embeds dashboard/dashboard.html (two lines), which loads app.js from jsDelivr.
+source.html is the editable source and also works as a standalone page.
 
-Run after editing dashboard.html:  python scripts/build_dashboard.py
+Run after editing source.html:  python scripts/build_dashboard.py
 """
 import json
 import pathlib
@@ -12,7 +12,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SRC, OUT = ROOT / "dashboard/dashboard.html", ROOT / "dashboard/app.js"
+SRC, OUT = ROOT / "dashboard/source.html", ROOT / "dashboard/app.js"
 
 
 def build() -> str:
@@ -22,7 +22,7 @@ def build() -> str:
     script_at = html.index("<script>", start)
     markup = html[start:script_at].strip()
     script = html[script_at + len("<script>"): html.rindex("</script>")].strip()
-    out = f"""/* Commitment Dashboard. GENERATED from dashboard/dashboard.html by scripts/build_dashboard.py: do not edit. */
+    out = f"""/* Commitment Dashboard. GENERATED from dashboard/source.html by scripts/build_dashboard.py: do not edit. */
 (function () {{
   if (window.__cadDashboard) return;
   window.__cadDashboard = true;

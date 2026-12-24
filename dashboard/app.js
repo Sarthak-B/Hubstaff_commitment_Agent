@@ -1,4 +1,4 @@
-/* Commitment Dashboard. GENERATED from dashboard/dashboard.html by scripts/build_dashboard.py: do not edit. */
+/* Commitment Dashboard. GENERATED from dashboard/source.html by scripts/build_dashboard.py: do not edit. */
 (function () {
   if (window.__cadDashboard) return;
   window.__cadDashboard = true;

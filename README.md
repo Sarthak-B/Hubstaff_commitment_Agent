@@ -50,8 +50,8 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 2. **Hubstaff:** add the email and password secrets. Then, in the **Actions** tab, run **Check Hubstaff login** to confirm it reads the report.
 3. **Groq:** add `GROQ_API_KEY`.
 4. **Dashboard:**
-   - Paste the two lines of [dashboard/embed.html](dashboard/embed.html) into a FlexiFunnels **HTML element** (not the big dashboard.html:
-     FlexiFunnels rewrites long inline scripts and breaks them). The page then loads the dashboard from this repo through jsDelivr,
+   - Paste the two lines of [dashboard/dashboard.html](dashboard/dashboard.html) into a FlexiFunnels **HTML element**. (The full code is in
+     `dashboard/source.html`; don't paste that: FlexiFunnels rewrites long inline scripts and breaks them.) The page then loads the dashboard from this repo through jsDelivr,
      so later changes appear by themselves within a minute or two.
    - Unlock it once with a GitHub token (below), then in **Settings** turn on **Access on every device** with a dashboard password.
      From then on, any device only needs that password.
@@ -84,6 +84,6 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 - **Public repo:** run logs are visible to others, so by default they show no names, hours or reasons. The commitment sheets themselves are the record.
 
 ## Development
-Edit `dashboard/dashboard.html`, then run `python scripts/build_dashboard.py` to regenerate `dashboard/app.js` (a test fails if you forget).
+Edit `dashboard/source.html`, then run `python scripts/build_dashboard.py` to regenerate `dashboard/app.js` (a test fails if you forget).
 
 `pip install -e ".[dev]" && pytest`. **Tests** runs on every push to `main`.
