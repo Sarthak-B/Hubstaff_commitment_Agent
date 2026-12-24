@@ -1,4 +1,4 @@
-"""Google Sheets access: Control Panel, commitment sheets and reporting sheets."""
+"""Google Sheets access: commitment sheets (read/write) and reporting sheets (read)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import gspread
 from google.oauth2.service_account import Credentials
 
 from .dates import date_patterns, format_commitment_date, mentions_date, parse_any_date
-from .rules import Cell, Mark, Settings, parse_hhmm
+from .rules import Cell, Mark, parse_hhmm
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 TIME_RE = re.compile(r"^\s*\d{1,2}:\d{2}(:\d{2})?\s*$")
@@ -27,176 +27,6 @@ def _col_letter(i: int) -> str:
         i, r = divmod(i - 1, 26)
         s = chr(65 + r) + s
     return s
-
-
-def _hex_to_rgb(hex_color: str) -> dict:
-    h = hex_color.lstrip("#")
-    return {"red": int(h[0:2], 16) / 255, "green": int(h[2:4], 16) / 255, "blue": int(h[4:6], 16) / 255}
-
-
-# ---------------------------------------------------------------- Control Panel
-
-EMPLOYEE_HEADERS = [
-    "Name", "Department", "Type", "Hubstaff Name",
-    "Commitment Sheet URL", "Commitment Tab", "Reporting Sheet URL", "Active",
-]
-ROSTER_HEADERS = ["From Date", "To Date", "Department", "Employee", "Status", "Label", "Min Hours"]
-SETTINGS_ROWS = [
-    ["Key", "Value", "Meaning"],
-    ["FULL_TIME_MIN", "7:20", "Minimum hours for full-time members"],
-    ["INTERN_MIN", "6:00", "Minimum hours for interns"],
-    ["MAX_YELLOWS", "2", "Yellows allowed before every violation turns red"],
-    ["ESCALATION_SCOPE", "shared", "shared = hours + reporting yellows count together; separate = counted apart"],
-    ["ESCALATION_RESET", "monthly", "monthly = yellow count restarts each month; never = whole sheet"],
-    ["NOTE_ON_GREEN", "no", "yes = copy reporting-sheet remarks as a note even on green days"],
-    ["COLOR_GREEN", "#74F94B", "Colour used for green"],
-    ["COLOR_YELLOW", "#FFFF00", "Colour used for yellow"],
-    ["COLOR_RED", "#FF0000", "Colour used for red"],
-]
-LOG_HEADERS = ["Run At", "Date", "Employee", "Department", "Tracked", "Working Hours", "Reporting", "Reason", "Status"]
-OFF_STATUSES = {"WEEK OFF", "LEAVE", "HOLIDAY", "SUNDAY", "OFF"}
-
-
-@dataclass
-class Employee:
-    name: str
-    department: str
-    type: str
-    hubstaff_name: str  # exactly as shown in Hubstaff reports; empty = same as Name
-    commitment_url: str
-    commitment_tab: str
-    reporting_url: str
-
-    @property
-    def is_intern(self) -> bool:
-        return self.type.strip().lower().startswith("intern")
-
-
-@dataclass
-class RosterEntry:
-    start: dt.date
-    end: dt.date
-    department: str
-    employee: str
-    status: str
-    label: str
-    min_hours: str
-
-    def applies(self, emp: Employee, day: dt.date) -> bool:
-        if not (self.start <= day <= self.end):
-            return False
-        if self.employee:
-            return self.employee.strip().lower() == emp.name.strip().lower()
-        dept = self.department.strip().lower()
-        return dept in ("all", "") or dept == emp.department.strip().lower()
-
-    @property
-    def specificity(self) -> int:
-        return 2 if self.employee else (1 if self.department.strip().lower() not in ("all", "") else 0)
-
-
-@dataclass
-class DayPlan:
-    off_label: str | None
-    min_seconds: int
-
-
-@dataclass
-class ControlPanel:
-    employees: list[Employee]
-    roster: list[RosterEntry]
-    settings: dict[str, str]
-    log_ws: gspread.Worksheet | None = None
-
-    def rule_settings(self) -> Settings:
-        return Settings(
-            max_yellows=int(self.settings.get("MAX_YELLOWS", "2")),
-            escalation_scope=self.settings.get("ESCALATION_SCOPE", "shared").strip().lower(),
-            note_on_green=self.settings.get("NOTE_ON_GREEN", "no").strip().lower() in ("yes", "true", "1"),
-        )
-
-    def colors(self) -> dict[Mark, dict]:
-        return {
-            Mark.GREEN: _hex_to_rgb(self.settings.get("COLOR_GREEN", "#74F94B")),
-            Mark.YELLOW: _hex_to_rgb(self.settings.get("COLOR_YELLOW", "#FFFF00")),
-            Mark.RED: _hex_to_rgb(self.settings.get("COLOR_RED", "#FF0000")),
-            Mark.WHITE: {"red": 1, "green": 1, "blue": 1},
-        }
-
-    def plan_for(self, emp: Employee, day: dt.date) -> DayPlan:
-        default_min = parse_hhmm(self.settings.get("INTERN_MIN" if emp.is_intern else "FULL_TIME_MIN",
-                                                   "6:00" if emp.is_intern else "7:20"))
-        entries = sorted((r for r in self.roster if r.applies(emp, day)), key=lambda r: r.specificity, reverse=True)
-        if not entries:
-            return DayPlan(None, default_min)
-        top = entries[0]
-        status = top.status.strip().upper()
-        if status in OFF_STATUSES:
-            return DayPlan(top.label.strip() or status, default_min)
-        if top.min_hours.strip():
-            return DayPlan(None, parse_hhmm(top.min_hours))
-        if status == "HALF DAY":
-            return DayPlan(None, default_min // 2)
-        return DayPlan(None, default_min)
-
-    def log(self, rows: list[list]) -> None:
-        if self.log_ws is not None and rows:
-            self.log_ws.append_rows(rows, value_input_option="USER_ENTERED")
-
-
-def _records(ws: gspread.Worksheet) -> list[dict]:
-    values = ws.get_all_values()
-    if not values:
-        return []
-    headers = [h.strip() for h in values[0]]
-    return [dict(zip(headers, row + [""] * (len(headers) - len(row)))) for row in values[1:] if any(row)]
-
-
-def _ensure_tab(sh: gspread.Spreadsheet, title: str, header_rows: list[list[str]]) -> gspread.Worksheet:
-    try:
-        return sh.worksheet(title)
-    except gspread.WorksheetNotFound:
-        ws = sh.add_worksheet(title, rows=200, cols=max(len(r) for r in header_rows) + 2)
-        ws.update(header_rows, "A1")
-        ws.format("1:1", {"textFormat": {"bold": True}, "backgroundColor": _hex_to_rgb("#F4A63C")})
-        ws.freeze(rows=1)
-        return ws
-
-
-def init_control_panel(gc: gspread.Client, spreadsheet_id: str) -> None:
-    sh = gc.open_by_key(spreadsheet_id)
-    _ensure_tab(sh, "Employees", [EMPLOYEE_HEADERS])
-    _ensure_tab(sh, "Roster", [ROSTER_HEADERS])
-    _ensure_tab(sh, "Settings", SETTINGS_ROWS)
-    _ensure_tab(sh, "Run Log", [LOG_HEADERS])
-
-
-def load_control_panel(gc: gspread.Client, spreadsheet_id: str) -> ControlPanel:
-    sh = gc.open_by_key(spreadsheet_id)
-    employees = [
-        Employee(
-            name=r["Name"].strip(), department=r["Department"].strip(), type=r["Type"].strip(),
-            hubstaff_name=(r.get("Hubstaff Name", "").strip() or r["Name"].strip()),
-            commitment_url=r["Commitment Sheet URL"].strip(),
-            commitment_tab=r.get("Commitment Tab", "").strip(), reporting_url=r["Reporting Sheet URL"].strip(),
-        )
-        for r in _records(sh.worksheet("Employees"))
-        if r.get("Name") and r.get("Active", "Yes").strip().lower() not in ("no", "n", "false", "0")
-    ]
-    roster = []
-    for r in _records(sh.worksheet("Roster")):
-        start = parse_any_date(r.get("From Date", ""))
-        if not start:
-            continue
-        end = parse_any_date(r.get("To Date", "")) or start
-        roster.append(RosterEntry(start, end, r.get("Department", ""), r.get("Employee", "").strip(),
-                                  r.get("Status", ""), r.get("Label", ""), r.get("Min Hours", "")))
-    settings = {r["Key"].strip(): r["Value"].strip() for r in _records(sh.worksheet("Settings")) if r.get("Key")}
-    try:
-        log_ws = sh.worksheet("Run Log")
-    except gspread.WorksheetNotFound:
-        log_ws = None
-    return ControlPanel(employees, roster, settings, log_ws)
 
 
 # ------------------------------------------------------------ Commitment sheet

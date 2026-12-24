@@ -2,7 +2,7 @@
 
 Source of truth for how the automation marks each employee's commitment sheet.
 Implemented in [src/commitment_agent/rules.py](src/commitment_agent/rules.py); tests in [tests/test_rules.py](tests/test_rules.py).
-Defaults marked ⚙ can be changed in the Control Panel **Settings** tab.
+Defaults marked ⚙ can be changed with GitHub repo variables (see README).
 
 ## Schedule
 - Runs daily at **12:00 PM IST**, evaluating **yesterday** for every active employee.

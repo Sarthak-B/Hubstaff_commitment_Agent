@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
   repository_dispatch:
-    types: [run-commitment] # fired by the "Run now" menu in the Control Panel
+    types: [run-commitment]
 
 # Two runs must never write the same sheets at once.
 concurrency:
@@ -33,13 +33,21 @@ env:
   HUBSTAFF_PASSWORD: ${{ secrets.HUBSTAFF_PASSWORD }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   # Variables
-  CONTROL_PANEL_SPREADSHEET_ID: ${{ vars.CONTROL_PANEL_SPREADSHEET_ID }}
+  EMPLOYEES: ${{ vars.EMPLOYEES }}   # managed from the dashboard
+  ROSTER: ${{ vars.ROSTER }}         # managed from the dashboard
   HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
   HUBSTAFF_REPORT_URL: ${{ vars.HUBSTAFF_REPORT_URL }}
   HUBSTAFF_TIME_COLUMN: ${{ vars.HUBSTAFF_TIME_COLUMN }}
   GROQ_MODEL: ${{ vars.GROQ_MODEL }}
   REPORT_MAX_CHARS: ${{ vars.REPORT_MAX_CHARS }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  # Optional rule overrides (defaults in code)
+  FULL_TIME_MIN: ${{ vars.FULL_TIME_MIN }}
+  INTERN_MIN: ${{ vars.INTERN_MIN }}
+  MAX_YELLOWS: ${{ vars.MAX_YELLOWS }}
+  ESCALATION_SCOPE: ${{ vars.ESCALATION_SCOPE }}
+  ESCALATION_RESET: ${{ vars.ESCALATION_RESET }}
+  NOTE_ON_GREEN: ${{ vars.NOTE_ON_GREEN }}
   # Employee names/hours/reasons stay out of the (public) logs unless SHOW_DETAILS_IN_LOGS=true
   QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
 

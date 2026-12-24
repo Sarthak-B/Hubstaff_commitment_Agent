@@ -11,7 +11,6 @@ dependencies = [
     "pydantic>=2.7",
     "python-dateutil>=2.9",
     "playwright>=1.45",
-    "cryptography>=42",
 ]
 
 [project.optional-dependencies]

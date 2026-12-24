@@ -10,7 +10,6 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
-    control_panel_id: str
     google_credentials: dict
     hubstaff_email: str
     hubstaff_password: str
@@ -30,12 +29,11 @@ class Config:
                            self.hubstaff_report_url, self.hubstaff_time_column, self.headless)
 
     @classmethod
-    def from_env(cls, need_hubstaff: bool = True) -> "Config":
+    def from_env(cls, need_google: bool = True) -> "Config":
         return cls(
-            control_panel_id=_require("CONTROL_PANEL_SPREADSHEET_ID"),
-            google_credentials=json.loads(_require("GOOGLE_SERVICE_ACCOUNT_JSON")),
-            hubstaff_email=_require("HUBSTAFF_EMAIL") if need_hubstaff else _get("HUBSTAFF_EMAIL"),
-            hubstaff_password=_require("HUBSTAFF_PASSWORD") if need_hubstaff else _get("HUBSTAFF_PASSWORD"),
+            google_credentials=json.loads(_require("GOOGLE_SERVICE_ACCOUNT_JSON")) if need_google else {},
+            hubstaff_email=_require("HUBSTAFF_EMAIL"),
+            hubstaff_password=_require("HUBSTAFF_PASSWORD"),
             hubstaff_org_id=_get("HUBSTAFF_ORG_ID"),
             hubstaff_report_url=_get("HUBSTAFF_REPORT_URL"),
             hubstaff_time_column=_get("HUBSTAFF_TIME_COLUMN") or "Time",
