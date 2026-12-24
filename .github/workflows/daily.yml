@@ -31,13 +31,14 @@ env:
   GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
   HUBSTAFF_EMAIL: ${{ secrets.HUBSTAFF_EMAIL }}
   HUBSTAFF_PASSWORD: ${{ secrets.HUBSTAFF_PASSWORD }}
-  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   # Variables
   CONTROL_PANEL_SPREADSHEET_ID: ${{ vars.CONTROL_PANEL_SPREADSHEET_ID }}
   HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
   HUBSTAFF_REPORT_URL: ${{ vars.HUBSTAFF_REPORT_URL }}
   HUBSTAFF_TIME_COLUMN: ${{ vars.HUBSTAFF_TIME_COLUMN }}
-  CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+  GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+  REPORT_MAX_CHARS: ${{ vars.REPORT_MAX_CHARS }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
   # Employee names/hours/reasons stay out of the (public) logs unless SHOW_DETAILS_IN_LOGS=true
   QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
@@ -45,7 +46,7 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180 # free Groq tier is rate-limited: large teams take a while
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

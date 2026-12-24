@@ -4,16 +4,16 @@ Every day at **12:00 PM IST**, GitHub Actions marks each employee's commitment s
 
 1. Reads the **Control Panel** spreadsheet (employees, roster/leaves, settings).
 2. Signs in to **Hubstaff** in a browser (Playwright, email + password) and reads everyone's tracked time from the team **Time & Activity** report.
-3. Has **Claude** read each person's **reporting sheet**, whatever its layout: did they report the day, and did they write a reason for low hours?
+3. Has an **LLM on Groq** read each person's **reporting sheet**, whatever its layout: did they report the day, and did they write a reason for low hours?
 4. Colours columns B (Working Hours) and C (Reporting Sheet) by the rules in [RULES.md](RULES.md), and writes a line per person to **Run Log**.
 
 ```
 GitHub Actions (cron 12:00 IST / Run-now menu / Actions tab)
         │
         ▼
- Control Panel ──► Hubstaff (Playwright) ──► Reporting sheets ──► Claude ──► Commitment sheets
- (employees,       login + Time & Activity    (all tabs + notes)   (reason?)  (green/white/
-  roster)          report page                                                yellow/red)
+ Control Panel ──► Hubstaff (Playwright) ──► Reporting sheets ──► Groq LLM ──► Commitment sheets
+ (employees,       login + Time & Activity    (all tabs + notes)     (reason?)    (green/white/
+  roster)          report page                                                  yellow/red)
 ```
 
 Everything runs on GitHub. All credentials and settings live in **GitHub Secrets and Variables**. There is no `.env` file and nothing to install.
@@ -29,7 +29,7 @@ Add these under repo **Settings → Secrets and variables → Actions**.
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | The whole JSON key file of the Google service account |
 | `HUBSTAFF_EMAIL` | Hubstaff login email (owner/manager account, 2-step verification off) |
 | `HUBSTAFF_PASSWORD` | Hubstaff login password |
-| `ANTHROPIC_API_KEY` | Claude API key from [platform.claude.com](https://platform.claude.com/) |
+| `GROQ_API_KEY` | Groq API key from [console.groq.com/keys](https://console.groq.com/keys) |
 
 **Variables**
 
@@ -40,7 +40,8 @@ Add these under repo **Settings → Secrets and variables → Actions**.
 | `HUBSTAFF_ORG_ID` | no | Found automatically after login |
 | `HUBSTAFF_REPORT_URL` | no | Report page to read; `{org_id}` and `{date}` are filled in |
 | `HUBSTAFF_TIME_COLUMN` | no | Header of the time column on that page; default `Time` |
-| `CLAUDE_MODEL` | no | Default `claude-opus-5-5` |
+| `GROQ_MODEL` | no | Default `openai/gpt-oss-120b` (needs a model with strict JSON output) |
+| `REPORT_MAX_CHARS` | no | Most characters of each reporting sheet sent to Groq; default `16000` (fits the free tier) |
 | `SHOW_DETAILS_IN_LOGS` | no | `true` shows names, hours and reasons in Actions logs and keeps screenshots. **Only set this if the repo is private.** |
 
 ## One-time setup
@@ -78,7 +79,7 @@ The **Commitment sheets** workflow runs daily at 12:00 IST once this is on `main
 - **Re-running a date is safe.** The row is overwritten, and yellows are counted only from earlier days.
 - **Off days already typed** in column B (e.g. `WEEK OFF`) are kept even without a roster row.
 - **Failures:** if a person's sheet fails, or the Hubstaff login fails, the error goes to **Run Log**. Everyone else is still processed, and the GitHub run is marked failed, so you get an email.
-- **Claude:** each run sends each reporting sheet's rows around the target date to the Claude API. If a safety filter declines a sheet, a fallback model retries it automatically.
+- **Groq:** each run sends each reporting sheet's rows around the target date to Groq. The **free tier** allows about 8K tokens a minute, 10 requests a minute and **100 requests a day**. The agent waits and retries when Groq says to slow down, so a big team can take 20–40 minutes, and more than ~100 people a day needs Groq's paid Developer plan. If a reason sits far from the date in a huge sheet, raise `REPORT_MAX_CHARS` (needs the paid plan).
 - **Public repo:** Actions logs and artifacts can be seen by others. By default the workflows print no names, hours or reasons, and keep no screenshots. Full details are always in the Control Panel's Run Log.
 
 ## Development

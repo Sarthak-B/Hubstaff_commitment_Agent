@@ -18,7 +18,8 @@ class Config:
     hubstaff_report_url: str
     hubstaff_time_column: str
     headless: bool
-    claude_model: str
+    groq_model: str
+    report_max_chars: int
     timezone: str
     quiet_logs: bool  # hide names/hours/reasons in console logs (public repos)
 
@@ -39,7 +40,9 @@ class Config:
             hubstaff_report_url=_get("HUBSTAFF_REPORT_URL"),
             hubstaff_time_column=_get("HUBSTAFF_TIME_COLUMN") or "Time",
             headless=_get("HEADLESS").lower() != "false",
-            claude_model=_get("CLAUDE_MODEL") or "claude-opus-5-5",
+            groq_model=_get("GROQ_MODEL") or "openai/gpt-oss-120b",
+            # Free Groq tier allows ~8K tokens/min: keep each sheet excerpt well under that.
+            report_max_chars=int(_get("REPORT_MAX_CHARS") or 16000),
             timezone=_get("TIMEZONE") or "Asia/Kolkata",
             quiet_logs=_get("QUIET_LOGS").lower() == "true",
         )

@@ -310,7 +310,7 @@ class CommitmentSheet:
 # ------------------------------------------------------------- Reporting sheet
 
 def reporting_excerpt(gc: gspread.Client, url: str, day: dt.date,
-                      window: int = 12, max_chars: int = 120_000) -> str:
+                      window: int = 6, max_chars: int = 16_000) -> str:
     """Text view of every tab, focused on rows that mention `day`, including cell notes."""
     sh = gc.open_by_url(url)
     meta = sh.fetch_sheet_metadata(params={
@@ -339,7 +339,8 @@ def reporting_excerpt(gc: gspread.Client, url: str, day: dt.date,
         tabs.append((title, lines, hits, title_hit))
 
     out: list[str] = []
-    for title, lines, hits, title_hit in tabs:
+    # Tabs that mention the date go first, so a length cut drops the least useful text.
+    for title, lines, hits, title_hit in sorted(tabs, key=lambda t: not (t[2] or t[3])):
         keep: set[int] = set(range(min(3, len(lines))))  # headers
         if title_hit:
             keep |= set(range(len(lines)))

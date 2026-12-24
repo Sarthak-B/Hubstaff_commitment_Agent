@@ -42,7 +42,7 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
             cp.log([[run_at, day.isoformat(), "(all)", "", "", "", "", "", f"ERROR: Hubstaff: {exc}"]])
         raise
 
-    reader = ReportingReader(cfg.claude_model)
+    reader = ReportingReader(cfg.groq_model)
     log_rows: list[list] = []
     failures = 0
 
@@ -62,7 +62,7 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
             else:
                 # People with no tracked time don't appear in the report: they count as 0.
                 seconds = tracked.get(normalize_name(emp.hubstaff_name), 0)
-                excerpt = reporting_excerpt(gc, emp.reporting_url, day)
+                excerpt = reporting_excerpt(gc, emp.reporting_url, day, max_chars=cfg.report_max_chars)
                 finding = reader.read(emp.name, day, format_seconds(seconds), format_seconds(plan.min_seconds), excerpt)
                 reason, evidence = finding.reason.strip(), finding.evidence
                 prior_h, prior_r = sheet.prior_violations(day, reset)

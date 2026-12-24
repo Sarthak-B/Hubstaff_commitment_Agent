@@ -45,5 +45,5 @@ One continuous sheet per employee, header in row 1, one row per date. A missing 
 - The count is read from the sheet's colours, so a manager manually clearing a yellow also lowers the count.
 
 ## Reasons
-- Claude reads every tab of the reporting sheet, including cell notes, and looks for an explanation for that date: late, left early, outage, college, illness, and so on. A reason written for a date range that includes the day also counts. Ordinary task descriptions are not reasons.
+- An LLM on Groq reads every tab of the reporting sheet, including cell notes, and looks for an explanation for that date: late, left early, outage, college, illness, and so on. A reason written for a date range that includes the day also counts. Ordinary task descriptions are not reasons.
 - ⚙ `NOTE_ON_GREEN=no` (default): remarks on days with enough hours are not copied.
