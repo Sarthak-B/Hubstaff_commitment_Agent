@@ -1,0 +1,72 @@
+name: Import roster
+
+# Started by the dashboard. Reads a roster Google Sheet or an uploaded roster image with Groq
+# and writes the proposed entries back for review. Inputs, the upload and the result are
+# encrypted (the repo is public); only the dashboard and this workflow can read them.
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: "Set by the dashboard"
+        required: true
+      source:
+        description: "sheet or image"
+        required: true
+      wrapped_key:
+        description: "Encrypted per-request key (set by the dashboard)"
+        required: true
+      payload:
+        description: "Encrypted sheet link (source=sheet)"
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  ROSTER_IMPORT_PRIVATE_KEY: ${{ secrets.ROSTER_IMPORT_PRIVATE_KEY }}
+  GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+  GROQ_VISION_MODEL: ${{ vars.GROQ_VISION_MODEL }}
+  EMPLOYEES: ${{ vars.EMPLOYEES }}
+  TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  BRANCH: roster-imports
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Check request id
+        env:
+          IN_ID: ${{ inputs.request_id }}
+        run: |
+          [[ "$IN_ID" =~ ^[a-f0-9]{16,40}$ ]] || { echo "Bad request id"; exit 1; }
+          echo "REQ=$IN_ID" >> "$GITHUB_ENV"
+      - name: Get upload
+        run: |
+          git fetch --depth 1 origin "$BRANCH" && git worktree add ../imports FETCH_HEAD || mkdir -p ../imports
+      - name: Read roster
+        env:
+          IN_SOURCE: ${{ inputs.source }}
+          ROSTER_WRAPPED_KEY: ${{ inputs.wrapped_key }}
+          ROSTER_PAYLOAD: ${{ inputs.payload }}
+        run: python -m commitment_agent import-roster --source "$IN_SOURCE" --upload "../imports/uploads/$REQ.bin" --out "../result.bin"
+      - name: Publish result
+        run: |
+          cd ../imports
+          git config user.name "roster-import[bot]"; git config user.email "roster-import@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth 1 origin "$BRANCH" && git checkout -q --detach FETCH_HEAD
+            mkdir -p results && cp ../result.bin "results/$REQ.bin"
+            git rm -q --ignore-unmatch "uploads/$REQ.bin"
+            git add "results/$REQ.bin" && git commit -q -m "Roster import result" && \
+              git push -q origin "HEAD:refs/heads/$BRANCH" && exit 0
+            sleep $((attempt * 3))
+          done
+          exit 1

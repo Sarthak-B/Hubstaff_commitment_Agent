@@ -21,8 +21,15 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("test-hubstaff", help="Sign in to Hubstaff, open the report and show the times it reads")
     t.add_argument("--date", help="YYYY-MM-DD; default yesterday")
 
+    i = sub.add_parser("import-roster", help="Read a roster sheet or image for the dashboard (encrypted in and out)")
+    i.add_argument("--source", required=True, choices=["sheet", "image"])
+    i.add_argument("--upload", default="", help="Encrypted image file (source=image)")
+    i.add_argument("--out", required=True, help="Where to write the encrypted result")
+
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.cmd == "import-roster":
+        return import_roster(args)
     cfg = Config.from_env(need_google=args.cmd == "run")
 
     from .runner import run, yesterday
@@ -48,6 +55,41 @@ def main(argv: list[str] | None = None) -> int:
 
     failures = run(cfg, day, args.department, args.employee, args.dry_run)
     return 1 if failures else 0
+
+
+def import_roster(args) -> int:
+    """Always writes an encrypted result (entries, or an error message) so the dashboard can show it."""
+    import base64
+    import json
+    import os
+    import zoneinfo
+    from pathlib import Path
+
+    from . import roster_import as ri
+    from .team import Team
+
+    env = lambda k: os.environ.get(k, "").strip()
+    try:
+        key = ri.unwrap_key(os.environ["ROSTER_IMPORT_PRIVATE_KEY"], env("ROSTER_WRAPPED_KEY"))
+    except Exception:
+        logging.error("Could not unwrap the request key: the dashboard's public key and the "
+                      "ROSTER_IMPORT_PRIVATE_KEY secret don't match, or the secret is missing.")
+        return 1
+    try:
+        today = dt.datetime.now(zoneinfo.ZoneInfo(env("TIMEZONE") or "Asia/Kolkata")).date()
+        creds = json.loads(env("GOOGLE_SERVICE_ACCOUNT_JSON")) if env("GOOGLE_SERVICE_ACCOUNT_JSON") else None
+        payload = base64.b64decode(env("ROSTER_PAYLOAD")) if env("ROSTER_PAYLOAD") else None
+        upload = Path(args.upload).read_bytes() if args.upload and Path(args.upload).exists() else None
+        result = ri.run_import(args.source, key, payload, upload, Team.from_env().employees, today, creds,
+                               env("GROQ_MODEL") or ri.DEFAULT_TEXT_MODEL, env("GROQ_VISION_MODEL") or ri.DEFAULT_VISION_MODEL)
+        logging.info("Roster read: %d raw entries, %d kept, %d warnings",
+                     result["read"], len(result["entries"]), len(result["warnings"]))
+    except Exception as e:
+        logging.exception("Roster import failed")
+        msg = str(e) if isinstance(e, ValueError) else f"The roster couldn't be read ({type(e).__name__}). See the run log."
+        result = {"error": msg}
+    Path(args.out).write_bytes(ri.encrypt(key, json.dumps(result).encode()))
+    return 0
 
 
 if __name__ == "__main__":

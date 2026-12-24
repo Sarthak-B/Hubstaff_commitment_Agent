@@ -23,6 +23,7 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 | `HUBSTAFF_EMAIL` | Hubstaff login email (owner/manager, 2-step verification off) |
 | `HUBSTAFF_PASSWORD` | Hubstaff password |
 | `GROQ_API_KEY` | From [console.groq.com/keys](https://console.groq.com/keys) |
+| `ROSTER_IMPORT_PRIVATE_KEY` | Already set. Decrypts roster imports; its public half is in the dashboard HTML (see Roster import) |
 
 **Variables:** `EMPLOYEES` and `ROSTER` are **created and edited by the dashboard**; don't edit them by hand. Everything else is optional:
 
@@ -34,7 +35,8 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 | `ESCALATION_SCOPE` | `shared` | `shared`: hours and reporting yellows count together. `separate`: counted apart |
 | `ESCALATION_RESET` | `monthly` | `monthly`: count restarts each month. `never`: the whole sheet counts |
 | `NOTE_ON_GREEN` | `no` | `yes`: copy remarks as a note even on green days |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Reads reporting sheets and roster sheets |
+| `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Reads roster photos |
 | `REPORT_MAX_CHARS` | `16000` | Characters of each reporting sheet sent to Groq |
 | `HUBSTAFF_ORG_ID`, `HUBSTAFF_REPORT_URL`, `HUBSTAFF_TIME_COLUMN` | auto / built-in / `Time` | Only if **Check Hubstaff login** shows wrong times |
 | `SHOW_DETAILS_IN_LOGS` | off | `true` lists names, hours and reasons on each run's summary page. **Private repo only.** |
@@ -56,12 +58,18 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 ### Dashboard token
 Go to GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate new token:
 - **Repository access:** only `Hubstaff_commitment_Agent`.
-- **Permissions:** **Actions: Read and write**, **Variables: Read and write**.
+- **Permissions:** **Actions: Read and write**, **Variables: Read and write**, **Contents: Read and write** (Contents is used only for roster imports).
 
 The token is kept only in the browser that uses it. The HTML contains no secrets. Anyone with such a token can edit employees and the roster and start runs, so give one only to people who should.
 
 ### Roster & leave
 In the dashboard, add leave, week off, holiday, half day, or a special shift (`WORKING` with minimum hours) for a person, a department or `ALL`, over a date range. A person's own entry beats a department entry, which beats `ALL`. Add entries **before 12:00 PM** so that day's run uses them.
+
+### Roster import (Google Sheet link or photo)
+On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster** workflow reads it with Groq (any layout; codes like WO, L, H, HD), matches names to your employees, and sends back proposed entries. You review them and save the ones you keep. Names that aren't employees are listed and skipped.
+- A roster sheet must be shared with the service account email as **Viewer**.
+- Because the repo is public, the request, the photo and the result are encrypted: the dashboard makes a key per import and wraps it with the public key in the HTML. Only the workflow (with `ROSTER_IMPORT_PRIVATE_KEY`) and your browser can read them. Files pass through the `roster-imports` branch and are deleted after use.
+- To replace the key pair: generate an RSA key (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072`), put the private PEM in the secret, and the public key (base64 SPKI) in `IMPORT_PUBKEY` in the dashboard HTML.
 
 ## Things to know
 - **On-time reporting** is judged by what the reporting sheet contains when the job runs at 12:00. A manual re-run later in the day sees later entries.
