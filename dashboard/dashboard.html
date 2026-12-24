@@ -69,6 +69,7 @@
 
 <!-- App -->
 <div id="cad-main" class="hide">
+  <div id="cad-banner" class="card hide" style="border-color:#f0c36d;background:#fffaf0"></div>
   <div class="grid" style="margin-top:14px">
     <div class="stat"><span class="muted small">Employees</span><b id="cad-s-emp">&#8211;</b></div>
     <div class="stat"><span class="muted small">Departments</span><b id="cad-s-dept">&#8211;</b></div>
@@ -209,10 +210,22 @@
   }
   function loadData() {
     return gh("/contents/data.json?ref=dashboard-data", { accept: "application/vnd.github.raw+json" }).then(function (r) {
-      if (r.status === 404) throw new Error("No dashboard data yet. Add the DASHBOARD_PASSPHRASE secret, then press Refresh data.");
+      if (r.status === 404) return null;  // not exported yet
       if (!r.ok) throw new Error("Could not load dashboard data (" + r.status + ").");
       return r.json();
-    }).then(function (blob) { return decrypt(blob, S.passphrase); }).then(function (d) { DATA = d; renderAll(); });
+    }).then(function (blob) { return blob ? decrypt(blob, S.passphrase) : null; }).then(function (d) {
+      var banner = $("cad-banner");
+      if (d) { DATA = d; banner.classList.add("hide"); }
+      else {
+        DATA = { generated_at: null, timezone: "Asia/Kolkata", employees: [], roster: [], run_log: [] };
+        banner.innerHTML = "<b>No dashboard data yet.</b> Press <b>Refresh data</b> (top right). It needs these in GitHub " +
+          "(Settings &rarr; Secrets and variables &rarr; Actions): secrets <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> and " +
+          "<code>DASHBOARD_PASSPHRASE</code> (12+ characters), and variable <code>CONTROL_PANEL_SPREADSHEET_ID</code>. " +
+          "The Control Panel sheet must be shared with the service account.";
+        banner.classList.remove("hide");
+      }
+      renderAll();
+    });
   }
 
   // ---------- rendering ----------
@@ -230,7 +243,7 @@
     if (v && list.some(function (e) { return e.name === v; })) sel.value = v; }
 
   function renderAll() {
-    $("cad-updated").textContent = "Data from " + ago(DATA.generated_at);
+    $("cad-updated").textContent = DATA.generated_at ? "Data from " + ago(DATA.generated_at) : "No data yet";
     $("cad-s-emp").textContent = activeEmployees().length;
     $("cad-s-dept").textContent = departments().length;
     var t = todayISO(0);
@@ -307,7 +320,13 @@
       n++;
       loadRuns().then(function (runs) {
         var busy = runs.some(function (r) { return r.status !== "completed"; });
-        if ((!busy && n > 2) || n > 40) { clearInterval(pollTimer); loadData().catch(function (e) { toast(e.message, true); }); }
+        if ((!busy && n > 2) || n > 40) {
+          clearInterval(pollTimer);
+          var last = runs.filter(function (r) { return r.name !== "Commitment sheets"; })[0];
+          if (last && last.conclusion === "failure")
+            toast("\u201c" + last.name + "\u201d failed. Open it from the Run tab to see why (often a missing secret or variable).", true);
+          loadData().catch(function (e) { toast(e.message, true); });
+        }
       }).catch(function () {});
     }, 10000);
   }
@@ -374,7 +393,10 @@
     $("cad-refresh").classList.remove("hide"); $("cad-lock-btn").classList.remove("hide"); }
 
   function start() {
-    return loadData().then(function () {
+    return gh("").then(function (r) {
+      if (r.status === 404) throw new Error("Repository not found, or the token has no access to it.");
+      if (!r.ok) throw new Error("GitHub error " + r.status + ".");
+    }).then(loadData).then(function () {
       showMain();
       $("cad-x-date").value = todayISO(-1); if (!$("cad-r-from").value) $("cad-r-from").value = todayISO(0);
       return loadRuns();
