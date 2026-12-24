@@ -10,10 +10,9 @@
   --green:#5be35a;--green-d:#1f8a1d;--green-bg:#dcf9db;--yellow:#8a6a00;--yellow-bg:#fff3c4;--red:#c7372f;--red-bg:#fde3e1;--cream:#fbf8ee;
   --ease:cubic-bezier(.2,.8,.2,1);
   font:14px/1.45 "Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
-  background:var(--app);border-radius:28px;max-width:1240px;margin:0 auto;box-sizing:border-box;text-align:left;
-  border:6px solid #2b2b2b;box-shadow:0 24px 60px rgba(0,0,0,.18);overflow:hidden;min-height:640px}
+  background:var(--app);width:100%;margin:0;box-sizing:border-box;text-align:left;min-height:100vh;min-height:100dvh;overflow-x:clip}
 #cad-app *{box-sizing:border-box}
-#cad-app h1{font-size:34px;line-height:1.08;font-weight:500;margin:0;letter-spacing:-.02em}
+#cad-app h1{font-size:clamp(26px,2.6vw,42px);line-height:1.08;font-weight:500;margin:0;letter-spacing:-.02em}
 #cad-app h2{font-size:16px;font-weight:500;margin:0}
 #cad-app .sub{font-size:12px;color:var(--muted);margin-top:2px}
 #cad-app .muted{color:var(--muted)}#cad-app .small{font-size:12px}
@@ -22,8 +21,8 @@
 #cad-app .hide{display:none!important}
 #cad-app a{color:var(--ink);text-decoration:underline;text-decoration-color:#c9c9c4;text-underline-offset:3px}
 /* layout */
-#cad-app .shell{display:grid;grid-template-columns:72px 1fr;min-height:640px}
-#cad-app .side{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0}
+#cad-app .shell{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+#cad-app .side{border-right:1px solid var(--line);position:sticky;top:0;height:100vh;height:100dvh;align-self:start;background:var(--app);z-index:10;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 0}
 #cad-app .logo{width:34px;height:34px;margin-bottom:18px;animation:cadSpinSlow 18s linear infinite}
 #cad-app .nav{width:42px;height:42px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:#8d8d88;cursor:pointer;
   transition:background .2s,color .2s,transform .15s var(--ease);position:relative;padding:0}
@@ -33,14 +32,14 @@
 #cad-app .nav svg{width:19px;height:19px}
 #cad-app .nav[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:52px;top:50%;transform:translateY(-50%);background:var(--black);color:#fff;
   font-size:12px;padding:5px 10px;border-radius:999px;white-space:nowrap;z-index:5;animation:cadFade .15s both}
-#cad-app .main{padding:18px 26px 28px;min-width:0}
+#cad-app .main{width:100%;max-width:1560px;margin:0 auto;padding:clamp(14px,2vw,30px) clamp(14px,2.6vw,40px) clamp(20px,3vw,44px);min-width:0}
 #cad-app .top{display:flex;align-items:center;gap:10px}
 #cad-app .search{display:flex;align-items:center;gap:8px;background:none;border-radius:999px;padding:0 12px;width:300px;max-width:100%;transition:background .2s}
 #cad-app .search:focus-within{background:var(--soft)}
 #cad-app .search input{border:0;background:transparent;padding:10px 0;box-shadow:none!important}
 #cad-app .ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);flex:none}
 #cad-app .ico svg{width:16px;height:16px}
-#cad-app .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:22px 0 18px}
+#cad-app .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:clamp(14px,2.4vh,28px) 0 clamp(14px,2vh,22px)}
 /* cards */
 #cad-app .card{background:var(--soft);border-radius:22px;padding:18px;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
 #cad-app .card.white{background:#fff;border:1px solid var(--line)}
@@ -48,11 +47,11 @@
 #cad-app .grid{display:grid;gap:12px}
 #cad-app .g-stats{grid-template-columns:1.15fr 1fr 1fr 1fr}
 #cad-app .g-2{grid-template-columns:1fr 1.25fr}
-#cad-app .stat{position:relative;min-height:128px;animation:cadUp .5s var(--ease) both;cursor:default}
+#cad-app .stat{position:relative;min-height:clamp(120px,15vh,160px);animation:cadUp .5s var(--ease) both;cursor:default}
 #cad-app .stat:nth-child(2){animation-delay:.06s}#cad-app .stat:nth-child(3){animation-delay:.12s}#cad-app .stat:nth-child(4){animation-delay:.18s}
 #cad-app .stat:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.08)}
 #cad-app .stat .lab{font-size:13px}
-#cad-app .stat b{display:block;font-size:40px;font-weight:500;letter-spacing:-.02em;margin-top:12px;font-variant-numeric:tabular-nums;line-height:1}
+#cad-app .stat b{display:block;font-size:clamp(32px,3vw,46px);font-weight:500;letter-spacing:-.02em;margin-top:12px;font-variant-numeric:tabular-nums;line-height:1}
 #cad-app .stat .foot{font-size:11px;margin-top:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cad-app .stat .foot strong{color:var(--ink);font-weight:600}
 #cad-app .stat.dark{background:var(--black);color:#fff}
@@ -65,7 +64,7 @@
 #cad-app .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;border:0}
 #cad-app .card-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 /* bar chart */
-#cad-app .bars{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:34px}
+#cad-app .bars{display:flex;align-items:flex-end;gap:10px;height:clamp(170px,24vh,300px);padding-top:34px}
 #cad-app .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;min-width:0;cursor:default}
 #cad-app .bar i{display:block;width:100%;max-width:58px;border-radius:14px;background:#dededa;position:relative;height:0;
   transition:height .8s var(--ease),background .25s}
@@ -81,7 +80,7 @@
 #cad-app .heat{display:grid;gap:7px;align-items:center}
 #cad-app .heat .rl{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
 #cad-app .heat .cl{font-size:11px;color:var(--muted);text-align:center}
-#cad-app .heat .cell{height:34px;border-radius:11px;background:#dededa;transition:transform .2s var(--ease);animation:cadPop .45s var(--ease) both}
+#cad-app .heat .cell{height:clamp(28px,4.2vh,46px);border-radius:11px;background:#dededa;transition:transform .2s var(--ease);animation:cadPop .45s var(--ease) both}
 #cad-app .heat .cell:hover{transform:scale(1.08)}
 #cad-app .heat .c1{background:#a8a8a3}#cad-app .heat .c2{background:var(--black)}#cad-app .heat .cw{background:var(--green)}
 #cad-app .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:12px}
@@ -170,7 +169,7 @@
   transition:opacity .25s var(--ease),transform .3s var(--ease);font-size:13px}
 #cad-app .toast.show{opacity:1;transform:none}
 #cad-app .toast.err{background:var(--red)}
-#cad-app .lockwrap{display:grid;place-items:center;min-height:640px;padding:30px;background:radial-gradient(circle at 30% 20%,#ecfbe9,transparent 45%),#fff}
+#cad-app .lockwrap{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:30px;background:radial-gradient(circle at 30% 20%,#ecfbe9,transparent 45%),#fff}
 #cad-app .lock{width:100%;max-width:440px;animation:cadUp .5s var(--ease) both}
 #cad-app .lock .card{background:var(--soft)}
 #cad-app section[data-page]{animation:cadUp .35s var(--ease) both}
@@ -184,10 +183,20 @@
 @keyframes cadPulse{0%,100%{opacity:1}50%{opacity:.3}}
 @keyframes cadShimmer{to{background-position:-200% 0}}
 @keyframes cadShake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
-@media (max-width:980px){#cad-app .g-stats{grid-template-columns:1fr 1fr}#cad-app .g-2{grid-template-columns:1fr}}
-@media (max-width:640px){#cad-app .shell{grid-template-columns:1fr}#cad-app .side{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:10px;justify-content:center}
-  #cad-app .logo{margin:0 10px 0 0}#cad-app .side .spacer{display:none}#cad-app .g-stats{grid-template-columns:1fr}#cad-app h1{font-size:26px}
-  #cad-app .main{padding:14px}#cad-app .search{width:auto;flex:1}#cad-app .nav[data-tip]:hover::after{display:none}}
+@media (max-width:1180px){#cad-app .g-stats{grid-template-columns:1fr 1fr}}
+@media (max-width:980px){#cad-app .g-2{grid-template-columns:1fr}}
+@media (max-width:720px){#cad-app .shell{grid-template-columns:1fr}
+  #cad-app .side{flex-direction:row;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px;justify-content:center;gap:4px;
+    background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #cad-app .logo{margin:0 8px 0 0;width:28px;height:28px}#cad-app .side .spacer{display:none}#cad-app .nav[data-tip]:hover::after{display:none}
+  #cad-app .search{width:auto;flex:1}#cad-app .head .btn{flex:1}#cad-app .seg{width:100%}#cad-app .seg button{flex:1;justify-content:center;padding:8px 6px}
+  #cad-app .card-h{flex-wrap:wrap}}
+@media (max-width:560px){#cad-app #cad-today{display:none}#cad-app .card{border-radius:18px;padding:15px}
+  #cad-app .head h1{width:100%}#cad-app .head .spacer{display:none}#cad-app .head .btn{white-space:nowrap}
+  #cad-app .g-stats{grid-template-columns:1fr 1fr;gap:10px}#cad-app .stat{min-height:118px}#cad-app .stat b{font-size:30px;margin-top:10px}
+  #cad-app .stat .lab{font-size:12px;padding-right:30px;display:block}#cad-app .arrow{top:11px;right:11px;width:26px;height:26px}
+  #cad-app #cad-s-run{font-size:17px!important}#cad-app .stat .foot{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+@media (max-width:340px){#cad-app .g-stats{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#cad-app *,#cad-app *::before,#cad-app *::after{animation:none!important;transition:none!important}}
 </style>
 
