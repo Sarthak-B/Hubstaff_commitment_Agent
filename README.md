@@ -30,6 +30,7 @@ Add these under repo **Settings → Secrets and variables → Actions**.
 | `HUBSTAFF_EMAIL` | Hubstaff login email (owner/manager account, 2-step verification off) |
 | `HUBSTAFF_PASSWORD` | Hubstaff login password |
 | `GROQ_API_KEY` | Groq API key from [console.groq.com/keys](https://console.groq.com/keys) |
+| `DASHBOARD_PASSPHRASE` | A long passphrase you make up (12+ characters). It encrypts the dashboard data, and you type it into the dashboard to unlock it. |
 
 **Variables**
 
@@ -73,6 +74,28 @@ Add these under repo **Settings → Secrets and variables → Actions**.
 
 ### 4. Turn it on
 The **Commitment sheets** workflow runs daily at 12:00 IST once this is on `main`. To run it by hand, go to **Actions → Commitment sheets → Run workflow**. You can set a date, department, employee, or *dry run* (decides and logs but writes nothing).
+
+## Dashboard (FlexiFunnels)
+
+[dashboard/dashboard.html](dashboard/dashboard.html) is a self-contained block. Paste the whole file into a FlexiFunnels **HTML element**. It talks to this repo through the GitHub API:
+
+| Tab | What it does |
+|---|---|
+| **Roster & Leave** | Add leave, week off, holiday, half day or special shift for a person, a department or `ALL`. Remove entries. Runs the **Update roster** workflow, which edits the Control Panel's Roster tab. |
+| **Run** | Run the automation now for a date, department or person, optionally as a dry run, and see recent workflow runs. |
+| **Team** | Departments and their employees, from the Employees tab. |
+| **Run Log** | Every marking with tracked time, colours and reasons, searchable. |
+
+**How it stays private on a public page:**
+- The HTML contains **no secrets**.
+- Each person unlocks it with their own **GitHub token** and the **dashboard passphrase**. Both are kept only in that browser; tick off *Remember* on shared computers.
+- Employee data reaches the page as an **encrypted** file (AES-256) on the `dashboard-data` branch. Without the passphrase, it's unreadable to anyone who finds it in the public repo.
+- The **Refresh dashboard data** workflow re-exports it every 2 hours, after each daily run, after every roster change, and when you press **Refresh data**.
+
+**Creating a GitHub token for the dashboard:** GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate new token.
+- **Repository access:** only `Hubstaff_commitment_Agent`.
+- **Permissions:** **Actions: Read and write**, **Contents: Read-only**.
+- Anyone with this token can start runs and change the roster, so give one only to people who should.
 
 ## Things to know
 - **On-time reporting** is decided by what the reporting sheet contains when the job runs. The scheduled run is at 12:00, so that's correct. A **manual re-run later in the day** sees entries written after 12:00.

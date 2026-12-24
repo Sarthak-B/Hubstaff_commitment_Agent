@@ -1,0 +1,36 @@
+name: Refresh dashboard data
+
+# Publishes the encrypted dashboard file: every 2 hours, after each daily run,
+# and when the dashboard's Refresh button is pressed.
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  workflow_run:
+    workflows: ["Commitment sheets"]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: dashboard-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      DASHBOARD_PASSPHRASE: ${{ secrets.DASHBOARD_PASSPHRASE }}
+      CONTROL_PANEL_SPREADSHEET_ID: ${{ vars.CONTROL_PANEL_SPREADSHEET_ID }}
+      TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: bash scripts/publish_dashboard_data.sh

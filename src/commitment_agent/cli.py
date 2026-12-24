@@ -22,9 +22,52 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("test-hubstaff", help="Sign in to Hubstaff, open the report and show the times it reads")
     t.add_argument("--date", help="YYYY-MM-DD; default yesterday")
 
+    for name, help_text in (("add-roster", "Add a Roster row"), ("remove-roster", "Remove a matching Roster row")):
+        a = sub.add_parser(name, help=help_text)
+        a.add_argument("--from-date", required=True)
+        a.add_argument("--to-date", default="")
+        a.add_argument("--department", default="ALL")
+        a.add_argument("--employee", default="")
+        a.add_argument("--status", required=True)
+        a.add_argument("--label", default="")
+        a.add_argument("--min-hours", default="")
+
+    e = sub.add_parser("export-dashboard", help="Write the encrypted dashboard data file")
+    e.add_argument("--out", required=True)
+
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    cfg = Config.from_env(need_hubstaff=args.cmd != "init-control-panel")
+    cfg = Config.from_env(need_hubstaff=args.cmd in ("run", "test-hubstaff"))
+
+    if args.cmd in ("add-roster", "remove-roster", "export-dashboard"):
+        import json
+        import os
+        from pathlib import Path
+
+        from . import dashboard
+        from .sheets import google_client
+
+        gc = google_client(cfg.google_credentials)
+        if args.cmd == "export-dashboard":
+            passphrase = os.environ.get("DASHBOARD_PASSPHRASE", "")
+            if len(passphrase) < 12:
+                raise SystemExit("DASHBOARD_PASSPHRASE secret must be at least 12 characters")
+            blob = dashboard.encrypt(dashboard.snapshot(gc, cfg.control_panel_id, cfg.timezone), passphrase)
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(json.dumps(blob))
+            print(f"Encrypted dashboard data written to {args.out}")
+            return 0
+        fields = dict(from_date=args.from_date, to_date=args.to_date, department=args.department,
+                      employee=args.employee, status=args.status, label=args.label, min_hours=args.min_hours)
+        if args.cmd == "add-roster":
+            dashboard.add_roster(gc, cfg.control_panel_id, **fields)
+            print("Roster entry added.")
+            return 0
+        if dashboard.remove_roster(gc, cfg.control_panel_id, **fields):
+            print("Roster entry removed.")
+            return 0
+        print("No matching Roster entry found.")
+        return 1
 
     if args.cmd == "test-hubstaff":
         from .rules import format_seconds
