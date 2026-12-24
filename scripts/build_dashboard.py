@@ -1,7 +1,9 @@
-"""Build dashboard/app.js from dashboard/source.html.
+"""Build dashboard/main.js from dashboard/source.html.
 
 FlexiFunnels rewrites inline <script> code when it saves a page (it collapses whitespace and has
-broken identifiers), so the page only embeds dashboard/dashboard.html (two lines), which loads app.js from jsDelivr.
+broken identifiers), so the page only embeds dashboard/dashboard.html (two lines). That loads dashboard/app.js,
+a small fixed loader, which looks up the newest commit and loads main.js for exactly that commit from jsDelivr
+(jsDelivr and browsers cache @main for up to 7 days, a commit-pinned URL is always current).
 source.html is the editable source and also works as a standalone page.
 
 Run after editing source.html:  python scripts/build_dashboard.py
@@ -12,7 +14,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SRC, OUT = ROOT / "dashboard/source.html", ROOT / "dashboard/app.js"
+SRC, OUT = ROOT / "dashboard/source.html", ROOT / "dashboard/main.js"
 
 
 def build() -> str:
@@ -50,6 +52,6 @@ if (window.__cadDashboard === true) {{
 if __name__ == "__main__":
     text = build()
     if "--check" in sys.argv:
-        sys.exit(0 if OUT.exists() and OUT.read_text() == text else "dashboard/app.js is out of date: run python scripts/build_dashboard.py")
+        sys.exit(0 if OUT.exists() and OUT.read_text() == text else "dashboard/main.js is out of date: run python scripts/build_dashboard.py")
     OUT.write_text(text)
     print(f"wrote {OUT.relative_to(ROOT)} ({len(text)} bytes)")

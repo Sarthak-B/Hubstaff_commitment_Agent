@@ -84,6 +84,6 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 - **Public repo:** run logs are visible to others, so by default they show no names, hours or reasons. The commitment sheets themselves are the record.
 
 ## Development
-Edit `dashboard/source.html`, then run `python scripts/build_dashboard.py` to regenerate `dashboard/app.js` (a test fails if you forget).
+Edit `dashboard/source.html`, then run `python scripts/build_dashboard.py` to regenerate `dashboard/main.js` (a test fails if you forget).
 
 `pip install -e ".[dev]" && pytest`. **Tests** runs on every push to `main`.

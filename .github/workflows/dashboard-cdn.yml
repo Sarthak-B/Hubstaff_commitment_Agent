@@ -1,11 +1,11 @@
 name: Refresh dashboard
 
-# The FlexiFunnels page loads dashboard/app.js from jsDelivr. After it changes, clear jsDelivr's
-# cache so the page picks up the new version within a minute instead of up to a day.
+# The FlexiFunnels page loads dashboard/app.js (a fixed loader) which loads main.js pinned to the newest commit. Also clear jsDelivr's
+# @main cache as a backup for when the loader cannot reach GitHub.
 on:
   push:
     branches: [main]
-    paths: ["dashboard/app.js"]
+    paths: ["dashboard/app.js", "dashboard/main.js"]
   workflow_dispatch:
 
 jobs:
@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in 1 2 3 4 5; do
-            curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/dashboard/app.js" && exit 0
+          for f in app.js main.js; do for i in 1 2 3 4 5; do
+            curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/dashboard/$f" && break
             sleep 15
-          done
-          exit 1
+          done; done
+
