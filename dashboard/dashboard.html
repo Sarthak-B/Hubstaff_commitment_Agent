@@ -4,47 +4,93 @@
      which the daily automation reads. -->
 <div id="cad-app">
 <style>
-#cad-app{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#6b7385;--line:#e3e6ec;--brand:#2f6fed;--brand-ink:#fff;
-  --green:#2e9d4f;--green-bg:#e3f6e8;--yellow:#9a7400;--yellow-bg:#fff6cc;--red:#c33a32;--red-bg:#fde4e2;
+#cad-app{--bg:#f5f7fb;--card:#fff;--ink:#1b2130;--muted:#6b7385;--line:#e3e7ef;--brand:#2f6fed;--brand-2:#5b8cff;--brand-ink:#fff;
+  --green:#21894a;--green-bg:#e2f6e9;--yellow:#946f00;--yellow-bg:#fff5c7;--red:#c33a32;--red-bg:#fde4e2;
+  --shadow:0 1px 2px rgba(20,30,60,.05),0 4px 14px rgba(20,30,60,.05);--shadow-hi:0 6px 24px rgba(20,30,60,.10);
+  --ease:cubic-bezier(.2,.8,.2,1);
   font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
-  background:var(--bg);border-radius:14px;padding:20px;max-width:1200px;margin:0 auto;box-sizing:border-box;text-align:left}
+  background:var(--bg);border-radius:16px;padding:22px;max-width:1200px;margin:0 auto;box-sizing:border-box;text-align:left}
 #cad-app *{box-sizing:border-box}
-#cad-app h1{font-size:20px;margin:0}#cad-app h2{font-size:15px;margin:0 0 12px}
-#cad-app .muted{color:var(--muted)}#cad-app .small{font-size:12px}
+#cad-app h1{font-size:21px;margin:0;letter-spacing:-.01em}
+#cad-app h2{font-size:15px;margin:0 0 14px}
+#cad-app .muted{color:var(--muted)}#cad-app .small{font-size:12px;font-weight:400}
 #cad-app .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #cad-app .spacer{flex:1}
-#cad-app .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+#cad-app .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px;box-shadow:var(--shadow);
+  transition:box-shadow .25s var(--ease)}
+#cad-app .card:hover{box-shadow:var(--shadow-hi)}
 #cad-app .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-#cad-app .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
-#cad-app .stat b{display:block;font-size:24px;margin-top:2px}
-#cad-app button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
-#cad-app button.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
-#cad-app button.danger{color:var(--red)}
-#cad-app button.link{border:0;background:none;color:var(--brand);padding:4px 6px}
-#cad-app button.link.danger{color:var(--red)}
-#cad-app button:disabled{opacity:.55;cursor:wait}
-#cad-app input,#cad-app select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
-#cad-app label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-#cad-app .form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}
-#cad-app .tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line)}
-#cad-app .tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:10px 14px;color:var(--muted)}
-#cad-app .tab.on{color:var(--ink);border-bottom-color:var(--brand);font-weight:600}
+#cad-app .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;box-shadow:var(--shadow);
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease);animation:cadUp .5s var(--ease) both}
+#cad-app .stat:nth-child(2){animation-delay:.06s}#cad-app .stat:nth-child(3){animation-delay:.12s}#cad-app .stat:nth-child(4){animation-delay:.18s}
+#cad-app .stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-hi)}
+#cad-app .stat b{display:block;font-size:26px;margin-top:2px;font-variant-numeric:tabular-nums}
+#cad-app .stat .hint{font-size:11px;color:var(--muted);margin-top:2px;min-height:15px}
+#cad-app button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 15px;cursor:pointer;position:relative;
+  transition:background .2s,border-color .2s,color .2s,transform .12s var(--ease),box-shadow .2s}
+#cad-app button:hover{border-color:#cfd5e2;background:#fafbfd}
+#cad-app button:active{transform:scale(.97)}
+#cad-app button.primary{background:linear-gradient(180deg,var(--brand-2),var(--brand));border-color:var(--brand);color:var(--brand-ink);box-shadow:0 2px 8px rgba(47,111,237,.25)}
+#cad-app button.primary:hover{box-shadow:0 4px 16px rgba(47,111,237,.35);filter:brightness(1.04)}
+#cad-app button.link{border:0;background:none;color:var(--brand);padding:4px 7px;border-radius:6px}
+#cad-app button.link:hover{background:#eef3ff}
+#cad-app button.link.danger{color:var(--red)}#cad-app button.link.danger:hover{background:var(--red-bg)}
+#cad-app button:disabled{opacity:.6;cursor:wait;transform:none}
+#cad-app button.loading{color:transparent!important}
+#cad-app button.loading::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.5);border-top-color:#fff;animation:cadSpin .7s linear infinite}
+#cad-app button.link.loading::after,#cad-app button:not(.primary).loading::after{border-color:rgba(47,111,237,.25);border-top-color:var(--brand)}
+#cad-app input,#cad-app select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink);width:100%;
+  transition:border-color .2s,box-shadow .2s,background .2s;outline:none}
+#cad-app select{appearance:none;-webkit-appearance:none;padding-right:34px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7385' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+#cad-app select:disabled{background-color:#f3f5f9;cursor:not-allowed;color:var(--muted)}
+#cad-app input:focus,#cad-app select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,111,237,.15)}
+#cad-app .bad{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(195,58,50,.12)!important;animation:cadShake .35s}
+#cad-app label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+#cad-app label .req{color:var(--red)}
+#cad-app .form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}
+#cad-app .reveal{animation:cadUp .3s var(--ease) both}
+#cad-app .tabs{position:relative;display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
+#cad-app .tab{border:0;border-radius:8px 8px 0 0;background:none;padding:10px 15px;color:var(--muted);box-shadow:none}
+#cad-app .tab:hover{color:var(--ink);background:#eef1f7}
+#cad-app .tab.on{color:var(--ink);font-weight:600}
+#cad-app .ink{position:absolute;bottom:-1px;height:2px;background:var(--brand);border-radius:2px;transition:left .3s var(--ease),width .3s var(--ease)}
+#cad-app section[data-pane]{animation:cadUp .35s var(--ease) both}
 #cad-app table{width:100%;border-collapse:collapse;font-size:13px}
-#cad-app th,#cad-app td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-#cad-app th{color:var(--muted);font-weight:600;font-size:12px}
+#cad-app th,#cad-app td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+#cad-app th{color:var(--muted);font-weight:600;font-size:12px;position:sticky;top:0;background:#fff;z-index:1}
+#cad-app tbody tr{animation:cadUp .35s var(--ease) both;transition:background .15s}
+#cad-app tbody tr:hover{background:#f7f9fd}
+#cad-app tbody tr.out{animation:cadOut .25s var(--ease) forwards}
+#cad-app .empty td{text-align:center;padding:28px 10px;color:var(--muted)}
 #cad-app .scroll{overflow:auto;max-height:560px}
-#cad-app .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef0f4;color:var(--muted)}
-#cad-app .pill.success{background:var(--green-bg);color:var(--green)}
-#cad-app .pill.in_progress,#cad-app .pill.queued{background:var(--yellow-bg);color:var(--yellow)}
-#cad-app .pill.failure,#cad-app .pill.cancelled{background:var(--red-bg);color:var(--red)}
-#cad-app .pill.intern{background:#f3eefe;color:#5a3a9c}
-#cad-app .toast{position:fixed;right:20px;bottom:20px;max-width:380px;background:#1d2330;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:99999;display:none}
+#cad-app .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#eef0f4;color:var(--muted)}
+#cad-app .pill.success,#cad-app .pill.WORKING{background:var(--green-bg);color:var(--green)}
+#cad-app .pill.in_progress,#cad-app .pill.queued,#cad-app .pill.HALF{background:var(--yellow-bg);color:var(--yellow)}
+#cad-app .pill.in_progress::before,#cad-app .pill.queued::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;animation:cadPulse 1.2s infinite}
+#cad-app .pill.failure,#cad-app .pill.cancelled,#cad-app .pill.LEAVE{background:var(--red-bg);color:var(--red)}
+#cad-app .pill.intern{background:#f1ebfe;color:#5a3a9c}
+#cad-app .toast{position:fixed;right:20px;bottom:20px;max-width:380px;background:#1b2130;color:#fff;padding:12px 16px;border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:99999;opacity:0;transform:translateY(16px) scale(.98);pointer-events:none;
+  transition:opacity .25s var(--ease),transform .3s var(--ease)}
+#cad-app .toast.show{opacity:1;transform:none}
 #cad-app .toast.err{background:var(--red)}
-#cad-app .lock{max-width:480px;margin:30px auto}
+#cad-app .lock{max-width:480px;margin:30px auto;animation:cadUp .45s var(--ease) both}
+#cad-app #cad-main{animation:cadFade .4s var(--ease) both}
 #cad-app .hide{display:none!important}
-#cad-app a{color:var(--brand)}
-#cad-app .check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:0}
-#cad-app .check input{width:auto}
+#cad-app a{color:var(--brand);text-decoration:none}#cad-app a:hover{text-decoration:underline}
+#cad-app .check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:0;cursor:pointer}
+#cad-app .check input{width:auto;accent-color:var(--brand)}
+#cad-app .note{background:#f3f6ff;border:1px solid #dfe7ff;color:#33415e;border-radius:10px;padding:10px 12px;font-size:12px;margin-top:14px}
+@keyframes cadUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cadFade{from{opacity:0}to{opacity:1}}
+@keyframes cadOut{to{opacity:0;transform:translateX(16px)}}
+@keyframes cadSpin{to{transform:rotate(360deg)}}
+@keyframes cadPulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes cadShake{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){#cad-app *,#cad-app *::before,#cad-app *::after{animation:none!important;transition:none!important}}
 </style>
 
 <div class="row">
@@ -67,17 +113,18 @@
 
 <!-- App -->
 <div id="cad-main" class="hide">
-  <div class="grid" style="margin-top:14px">
-    <div class="stat"><span class="muted small">Employees</span><b id="cad-s-emp">-</b></div>
-    <div class="stat"><span class="muted small">Departments</span><b id="cad-s-dept">-</b></div>
-    <div class="stat"><span class="muted small">Off / leave today</span><b id="cad-s-off">-</b></div>
-    <div class="stat"><span class="muted small">Last daily run</span><b id="cad-s-run" style="font-size:16px">-</b></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="stat"><span class="muted small">Active employees</span><b id="cad-s-emp">0</b><div class="hint" id="cad-s-emp-h"></div></div>
+    <div class="stat"><span class="muted small">Departments</span><b id="cad-s-dept">0</b><div class="hint" id="cad-s-dept-h"></div></div>
+    <div class="stat"><span class="muted small">Off / leave today</span><b id="cad-s-off">0</b><div class="hint" id="cad-s-off-h"></div></div>
+    <div class="stat"><span class="muted small">Last daily run</span><b id="cad-s-run" style="font-size:16px">-</b><div class="hint"></div></div>
   </div>
 
-  <div class="tabs">
+  <div class="tabs" id="cad-tabs">
     <button class="tab on" data-tab="emp">Employees</button>
     <button class="tab" data-tab="roster">Roster &amp; Leave</button>
     <button class="tab" data-tab="run">Run</button>
+    <span class="ink" id="cad-ink"></span>
   </div>
 
   <!-- Employees -->
@@ -85,24 +132,26 @@
     <div class="card">
       <h2 id="cad-e-title">Add employee</h2>
       <div class="form">
-        <div><label>Name</label><input id="cad-e-name" placeholder="Riya Sharma"></div>
-        <div><label>Department</label><input id="cad-e-dept" list="cad-depts" placeholder="Content"></div>
-        <div><label>Type</label><select id="cad-e-type"><option>Full-time</option><option>Intern</option></select></div>
+        <div><label>Name <span class="req">*</span></label><input id="cad-e-name" placeholder="e.g. Riya Sharma"></div>
+        <div><label>Department <span class="req">*</span></label><select id="cad-e-dept"></select></div>
+        <div id="cad-e-newdept-wrap" class="hide"><label>New department name <span class="req">*</span></label><input id="cad-e-newdept" placeholder="e.g. Content"></div>
+        <div><label>Type <span class="req">*</span></label>
+          <select id="cad-e-type"><option value="">Select type...</option><option>Full-time</option><option>Intern</option></select></div>
         <div><label>Name in Hubstaff (if different)</label><input id="cad-e-hub" placeholder="same as Name"></div>
-        <div><label>Commitment sheet link</label><input id="cad-e-commit" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+        <div><label>Commitment sheet link <span class="req">*</span></label><input id="cad-e-commit" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
         <div><label>Commitment sheet tab (optional)</label><input id="cad-e-tab" placeholder="first tab"></div>
-        <div><label>Reporting sheet link</label><input id="cad-e-report" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
-        <div><label class="check" style="margin-bottom:10px"><input id="cad-e-active" type="checkbox" checked> Active (checked daily)</label></div>
+        <div><label>Reporting sheet link <span class="req">*</span></label><input id="cad-e-report" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+        <div><label class="check" style="margin-bottom:11px"><input id="cad-e-active" type="checkbox" checked> Active (checked daily)</label></div>
         <div class="row"><button id="cad-e-save" class="primary" style="flex:1">Add employee</button>
           <button id="cad-e-cancel" class="hide">Cancel</button></div>
       </div>
-      <datalist id="cad-depts"></datalist>
-      <p class="muted small" style="margin:12px 0 0">Share both sheets with the Google service account email: the commitment sheet as Editor, the reporting sheet as Viewer.</p>
+      <div class="note">Share both sheets with the Google service account email: the commitment sheet as <b>Editor</b>, the reporting sheet as <b>Viewer</b>.</div>
     </div>
     <div class="card">
       <div class="row"><h2 style="margin:0">Employees</h2><span class="spacer"></span>
-        <input id="cad-e-q" placeholder="Search..." style="max-width:240px"></div>
-      <div class="scroll" style="margin-top:10px"><table>
+        <select id="cad-e-filter" style="max-width:200px"></select>
+        <input id="cad-e-q" placeholder="Search..." style="max-width:220px"></div>
+      <div class="scroll" style="margin-top:12px"><table>
         <thead><tr><th>Name</th><th>Department</th><th>Type</th><th>Hubstaff name</th><th>Sheets</th><th>Active</th><th></th></tr></thead>
         <tbody id="cad-e-list"></tbody></table></div>
     </div>
@@ -112,25 +161,42 @@
   <section data-pane="roster" class="hide">
     <div class="card">
       <h2>Add roster / leave <span class="muted small">(before 12:00 PM so that day's run uses it)</span></h2>
-      <div class="form">
-        <div><label>From</label><input id="cad-r-from" type="date"></div>
-        <div><label>To (optional)</label><input id="cad-r-to" type="date"></div>
-        <div><label>Department</label><select id="cad-r-dept"></select></div>
-        <div><label>Employee</label><select id="cad-r-emp"></select></div>
-        <div><label>Status</label>
+      <div id="cad-r-noemp" class="note hide">Add employees first: roster entries apply to departments and people from the Employees tab.</div>
+      <div class="form" id="cad-r-form">
+        <div><label>From <span class="req">*</span></label><input id="cad-r-from" type="date"></div>
+        <div><label>To (optional, same day if empty)</label><input id="cad-r-to" type="date"></div>
+        <div><label>Department <span class="req">*</span></label><select id="cad-r-dept"></select></div>
+        <div><label>Employee</label><select id="cad-r-emp" disabled></select></div>
+        <div><label>Status <span class="req">*</span></label>
           <select id="cad-r-status">
-            <option>LEAVE</option><option>WEEK OFF</option><option>HOLIDAY</option><option>SUNDAY</option>
-            <option>OFF</option><option>HALF DAY</option><option>WORKING</option>
+            <option value="">Select status...</option>
+            <option value="LEAVE">Leave</option><option value="WEEK OFF">Week off</option><option value="HOLIDAY">Holiday</option>
+            <option value="SUNDAY">Sunday</option><option value="OFF">Off</option>
+            <option value="HALF DAY">Half day (lower minimum)</option><option value="WORKING">Working, custom minimum</option>
           </select></div>
-        <div><label>Text written in the sheet (optional)</label><input id="cad-r-label" placeholder="e.g. Gandhi Jayanti holiday"></div>
-        <div id="cad-r-min-wrap" class="hide"><label>Minimum hours</label><input id="cad-r-min" placeholder="e.g. 4:00"></div>
+        <div id="cad-r-label-wrap"><label>Text written in the sheet (optional)</label>
+          <select id="cad-r-label">
+            <option value="">Same as status</option>
+            <option>WEEK OFF</option><option>SUNDAY</option><option>LEAVE</option>
+            <option>Republic Day holiday</option><option>Holi holiday</option><option>Independence Day holiday</option>
+            <option>Raksha Bandhan holiday</option><option>Gandhi Jayanti holiday</option><option>Dussehra holiday</option>
+            <option>Diwali holiday</option><option>Christmas holiday</option><option>New Year holiday</option>
+            <option value="__custom">Custom text...</option>
+          </select></div>
+        <div id="cad-r-custom-wrap" class="hide"><label>Custom text <span class="req">*</span></label><input id="cad-r-custom" placeholder="e.g. Office closed"></div>
+        <div id="cad-r-min-wrap" class="hide"><label id="cad-r-min-lab">Minimum hours</label>
+          <select id="cad-r-min">
+            <option value="">Half of normal</option>
+            <option>2:00</option><option>3:00</option><option>3:40</option><option>4:00</option><option>5:00</option>
+            <option>6:00</option><option>7:00</option><option>7:20</option><option>8:00</option>
+          </select></div>
         <div><button id="cad-r-add" class="primary" style="width:100%">Add to roster</button></div>
       </div>
     </div>
     <div class="card">
       <div class="row"><h2 style="margin:0">Roster entries</h2><span class="spacer"></span>
         <label class="check"><input id="cad-r-past" type="checkbox"> Show past</label></div>
-      <div class="scroll" style="margin-top:10px"><table>
+      <div class="scroll" style="margin-top:12px"><table>
         <thead><tr><th>From</th><th>To</th><th>Department</th><th>Employee</th><th>Status</th><th>Text</th><th>Min</th><th></th></tr></thead>
         <tbody id="cad-r-list"></tbody></table></div>
     </div>
@@ -141,16 +207,16 @@
     <div class="card">
       <h2>Run the automation now <span class="muted small">(it also runs by itself daily at 12:00 PM)</span></h2>
       <div class="form">
-        <div><label>Date to mark</label><input id="cad-x-date" type="date"></div>
+        <div><label>Date to mark <span class="req">*</span></label><input id="cad-x-date" type="date"></div>
         <div><label>Department</label><select id="cad-x-dept"></select></div>
         <div><label>Employee</label><select id="cad-x-emp"></select></div>
-        <div><label class="check" style="margin-bottom:10px"><input id="cad-x-dry" type="checkbox"> Dry run (write nothing)</label></div>
+        <div><label class="check" style="margin-bottom:11px"><input id="cad-x-dry" type="checkbox"> Dry run (write nothing)</label></div>
         <div><button id="cad-x-go" class="primary" style="width:100%">Run</button></div>
       </div>
     </div>
     <div class="card">
       <div class="row"><h2 style="margin:0">Recent runs</h2><span class="spacer"></span><button id="cad-x-reload">Reload</button></div>
-      <div class="scroll" style="margin-top:10px"><table>
+      <div class="scroll" style="margin-top:12px"><table>
         <thead><tr><th>Workflow</th><th>Status</th><th>Started by</th><th>When</th><th></th></tr></thead>
         <tbody id="cad-x-list"></tbody></table></div>
     </div>
@@ -164,21 +230,32 @@
   "use strict";
   var root = document.getElementById("cad-app");
   var $ = function (id) { return document.getElementById(id); };
-  var KEY = "cad.settings.v2", TZ = "Asia/Kolkata";
+  var KEY = "cad.settings.v2", TZ = "Asia/Kolkata", NEW_DEPT = "__new";
+  var OFF = ["WEEK OFF", "LEAVE", "HOLIDAY", "SUNDAY", "OFF"];
   var S = null, EMP = [], ROSTER = [], editing = null, pollTimer = null;
 
   // ---------- helpers ----------
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(msg, err) { var t = $("cad-toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : "");
-    t.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = "none"; }, 6000); }
+    void t.offsetWidth; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 5000); }
+  function bad(id, msg) { var el = $(id); el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus();
+    var clear = function () { el.classList.remove("bad"); el.removeEventListener("input", clear); el.removeEventListener("change", clear); };
+    el.addEventListener("input", clear); el.addEventListener("change", clear); toast(msg, true); return false; }
   function dayISO(offsetDays) {
     return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" })
       .format(new Date(Date.now() + (offsetDays || 0) * 864e5)); }
   function ago(iso) { var s = (Date.now() - new Date(iso).getTime()) / 1000;
     if (s < 60) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago";
     if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " d ago"; }
-  function busy(btn, on) { if (btn) btn.disabled = on; }
+  function busy(btn, on) { if (!btn) return; btn.disabled = on; btn.classList.toggle("loading", on); }
+  function countTo(el, n) { var from = +el.textContent || 0; if (from === n) { el.textContent = n; return; }
+    var t0 = performance.now(), dur = 600;
+    (function step(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(from + (n - from) * e); if (k < 1) requestAnimationFrame(step); })(t0); }
+  function stagger(tbody) { Array.prototype.forEach.call(tbody.rows, function (r, i) { r.style.animationDelay = Math.min(i, 12) * 30 + "ms"; }); }
+  function removeRow(btn, then) { var tr = btn.closest("tr"); if (tr) { tr.classList.add("out"); setTimeout(then, 240); } else then(); }
+  function lc(s) { return String(s || "").trim().toLowerCase(); }
 
   // ---------- settings ----------
   function loadSettings() { try { return JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
@@ -198,7 +275,6 @@
       return r;
     });
   }
-  // Repo variables hold JSON lists.
   function readVar(name) {
     return gh("/actions/variables/" + name).then(function (r) {
       if (r.status === 404) return [];
@@ -224,65 +300,96 @@
       .then(function (r) { if (r.status !== 204) return r.text().then(function (t) { throw new Error("Could not start: " + t); }); });
   }
 
+  // ---------- roster logic (mirrors team.py plan_for) ----------
+  function applies(r, e, d) {
+    if (!(r.from <= d && d <= (r.to || r.from))) return false;
+    if (r.employee) return lc(r.employee) === lc(e.name);
+    var dep = lc(r.department); return dep === "all" || dep === "" || dep === lc(e.department);
+  }
+  function spec(r) { return r.employee ? 2 : (["all", ""].indexOf(lc(r.department)) < 0 ? 1 : 0); }
+  function planToday(e, d) { var best = null;
+    ROSTER.forEach(function (r) { if (applies(r, e, d) && (!best || spec(r) > spec(best))) best = r; }); return best; }
+
   // ---------- rendering ----------
   function active() { return EMP.filter(function (e) { return e.active !== false; }); }
   function departments() { var m = {}; EMP.forEach(function (e) { if (e.department) m[e.department] = 1; }); return Object.keys(m).sort(); }
-  function fillDept(sel, withAll) { var v = sel.value;
-    sel.innerHTML = (withAll ? '<option value="ALL">ALL (everyone)</option>' : '<option value="">All departments</option>') +
-      departments().map(function (d) { return '<option value="' + esc(d) + '">' + esc(d) + "</option>"; }).join("");
-    if (v && departments().concat(["ALL", ""]).indexOf(v) >= 0) sel.value = v; }
-  function fillEmp(sel, dept, wholeLabel) { var v = sel.value;
-    var list = active().filter(function (e) { return !dept || dept === "ALL" || e.department === dept; });
-    sel.innerHTML = '<option value="">' + wholeLabel + "</option>" +
-      list.map(function (e) { return '<option value="' + esc(e.name) + '">' + esc(e.name) + "</option>"; }).join("");
-    if (v && list.some(function (e) { return e.name === v; })) sel.value = v; }
+  function opts(list, sel) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); }
+  function keep(sel, html) { var v = sel.value; sel.innerHTML = html;
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === v; })) sel.value = v; }
+
+  function fillEmpDept() { var d = departments(), sel = $("cad-e-dept");
+    keep(sel, opts([["", d.length ? "Select department..." : "No departments yet"]].concat(d.map(function (x) { return [x, x]; }), [[NEW_DEPT, "+ New department..."]])));
+    if (!d.length && !sel.value) sel.value = NEW_DEPT;
+    $("cad-e-newdept-wrap").classList.toggle("hide", sel.value !== NEW_DEPT); }
+  function fillRosterDept() { var sel = $("cad-r-dept");
+    keep(sel, opts([["", "Select department..."], ["ALL", "ALL (everyone)"]].concat(departments().map(function (x) { return [x, x]; }))));
+    fillRosterEmp(); }
+  function fillRosterEmp() { var dept = $("cad-r-dept").value, sel = $("cad-r-emp");
+    var list = active().filter(function (e) { return dept === "ALL" || e.department === dept; });
+    keep(sel, opts([["", dept ? (dept === "ALL" ? "Everyone" : "Whole department") : "Pick a department first"]].concat(list.map(function (e) { return [e.name, e.name]; }))));
+    sel.disabled = !dept; }
+  function fillRun() { var sd = $("cad-x-dept"), se = $("cad-x-emp");
+    keep(sd, opts([["", "All departments"]].concat(departments().map(function (x) { return [x, x]; }))));
+    var list = active().filter(function (e) { return !sd.value || e.department === sd.value; });
+    keep(se, opts([["", "Everyone"]].concat(list.map(function (e) { return [e.name, e.name]; })))); }
+  function fillFilter() { keep($("cad-e-filter"), opts([["", "All departments"]].concat(departments().map(function (x) { return [x, x]; })))); }
 
   function renderAll() {
-    $("cad-s-emp").textContent = active().length;
-    $("cad-s-dept").textContent = departments().length;
-    var t = dayISO(0);
-    $("cad-s-off").textContent = ROSTER.filter(function (r) {
-      return r.from <= t && t <= (r.to || r.from) && ["WORKING", "HALF DAY"].indexOf(r.status) < 0; }).length;
-    $("cad-depts").innerHTML = departments().map(function (d) { return '<option value="' + esc(d) + '">'; }).join("");
-    fillDept($("cad-r-dept"), true); fillEmp($("cad-r-emp"), $("cad-r-dept").value, "Whole department");
-    fillDept($("cad-x-dept"), false); fillEmp($("cad-x-emp"), $("cad-x-dept").value, "Everyone");
+    var t = dayISO(0), act = active(), depts = departments();
+    var off = act.filter(function (e) { var p = planToday(e, t); return p && OFF.indexOf(p.status) >= 0; });
+    countTo($("cad-s-emp"), act.length);
+    $("cad-s-emp-h").textContent = EMP.length > act.length ? (EMP.length - act.length) + " inactive" : "";
+    countTo($("cad-s-dept"), depts.length);
+    $("cad-s-dept-h").textContent = depts.slice(0, 3).join(", ") + (depts.length > 3 ? "..." : "");
+    countTo($("cad-s-off"), off.length);
+    $("cad-s-off-h").textContent = off.slice(0, 3).map(function (e) { return e.name; }).join(", ") + (off.length > 3 ? "..." : "");
+    fillEmpDept(); fillRosterDept(); fillRun(); fillFilter();
+    var none = !act.length;
+    $("cad-r-noemp").classList.toggle("hide", !none);
+    $("cad-r-form").style.opacity = none ? ".5" : ""; $("cad-r-form").style.pointerEvents = none ? "none" : "";
     renderEmployees(); renderRoster();
   }
 
   function renderEmployees() {
-    var q = $("cad-e-q").value.trim().toLowerCase();
-    var rows = EMP.filter(function (e) { return !q || (e.name + " " + e.department).toLowerCase().indexOf(q) >= 0; })
+    var q = lc($("cad-e-q").value), f = $("cad-e-filter").value;
+    var rows = EMP.filter(function (e) { return (!q || lc(e.name + " " + e.department + " " + (e.hubstaff_name || "")).indexOf(q) >= 0) && (!f || e.department === f); })
       .sort(function (a, b) { return (a.department + a.name).localeCompare(b.department + b.name); });
     var missing = '<span style="color:var(--red)">missing</span>';
-    $("cad-e-list").innerHTML = rows.length ? rows.map(function (e) {
+    var tb = $("cad-e-list");
+    tb.innerHTML = rows.length ? rows.map(function (e) {
       var intern = /^intern/i.test(e.type || "");
       return "<tr><td><b>" + esc(e.name) + "</b></td><td>" + esc(e.department) + '</td><td><span class="pill' + (intern ? " intern" : "") + '">' +
         esc(e.type || "Full-time") + "</span></td><td>" + (esc(e.hubstaff_name) || '<span class="muted">same</span>') + "</td><td>" +
         (e.commitment_url ? '<a href="' + esc(e.commitment_url) + '" target="_blank" rel="noopener">Commitment</a>' : missing) + " &middot; " +
         (e.reporting_url ? '<a href="' + esc(e.reporting_url) + '" target="_blank" rel="noopener">Reporting</a>' : missing) +
-        "</td><td>" + (e.active === false ? '<span class="muted">No</span>' : "Yes") + '</td><td style="white-space:nowrap">' +
+        "</td><td>" + (e.active === false ? '<span class="muted">No</span>' : '<span class="pill success">Yes</span>') + '</td><td style="white-space:nowrap;text-align:right">' +
         '<button class="link" data-edit="' + esc(e.name) + '">Edit</button><button class="link danger" data-del="' + esc(e.name) + '">Delete</button></td></tr>';
-    }).join("") : '<tr><td colspan="7" class="muted">No employees yet. Add the first one above.</td></tr>';
-    $("cad-e-list").querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { startEdit(b.getAttribute("data-edit")); }; });
-    $("cad-e-list").querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () {
+    }).join("") : '<tr class="empty"><td colspan="7">' + (EMP.length ? "No employees match." : "No employees yet. Add the first one above.") + "</td></tr>";
+    stagger(tb);
+    tb.querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { startEdit(b.getAttribute("data-edit")); }; });
+    tb.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () {
       var name = b.getAttribute("data-del");
       if (!confirm("Delete " + name + "? Their sheets are not touched; they just stop being checked.")) return;
       busy(b, true);
       update("EMPLOYEES", function (list) { return list.filter(function (e) { return e.name !== name; }); })
-        .then(function (list) { EMP = list; renderAll(); toast(name + " deleted."); })
+        .then(function (list) { removeRow(b, function () { EMP = list; if (editing === name) stopEdit(); renderAll(); toast(name + " deleted."); }); })
         .catch(function (e) { busy(b, false); toast(e.message, true); });
     }; });
   }
 
   function formEmployee() {
-    return { name: $("cad-e-name").value.trim(), department: $("cad-e-dept").value.trim(), type: $("cad-e-type").value,
+    var d = $("cad-e-dept").value;
+    return { name: $("cad-e-name").value.trim(), department: d === NEW_DEPT ? $("cad-e-newdept").value.trim() : d, type: $("cad-e-type").value,
       hubstaff_name: $("cad-e-hub").value.trim(), commitment_url: $("cad-e-commit").value.trim(),
       commitment_tab: $("cad-e-tab").value.trim(), reporting_url: $("cad-e-report").value.trim(), active: $("cad-e-active").checked };
   }
   function setForm(e) {
-    $("cad-e-name").value = e.name || ""; $("cad-e-dept").value = e.department || ""; $("cad-e-type").value = /^intern/i.test(e.type || "") ? "Intern" : "Full-time";
+    $("cad-e-name").value = e.name || ""; fillEmpDept(); $("cad-e-dept").value = e.department || (departments().length ? "" : NEW_DEPT);
+    $("cad-e-newdept").value = ""; $("cad-e-newdept-wrap").classList.toggle("hide", $("cad-e-dept").value !== NEW_DEPT);
+    $("cad-e-type").value = e.type ? (/^intern/i.test(e.type) ? "Intern" : "Full-time") : "";
     $("cad-e-hub").value = e.hubstaff_name || ""; $("cad-e-commit").value = e.commitment_url || ""; $("cad-e-tab").value = e.commitment_tab || "";
     $("cad-e-report").value = e.reporting_url || ""; $("cad-e-active").checked = e.active !== false;
+    root.querySelectorAll("[data-pane=emp] .bad").forEach(function (x) { x.classList.remove("bad"); });
   }
   function startEdit(name) {
     var e = EMP.filter(function (x) { return x.name === name; })[0]; if (!e) return;
@@ -291,7 +398,7 @@
     $("cad-e-name").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function stopEdit() {
-    editing = null; setForm({ type: "Full-time", active: true });
+    editing = null; setForm({ active: true });
     $("cad-e-title").textContent = "Add employee"; $("cad-e-save").textContent = "Add employee"; $("cad-e-cancel").classList.add("hide");
   }
 
@@ -299,18 +406,21 @@
     var t = dayISO(0), showPast = $("cad-r-past").checked;
     var rows = ROSTER.filter(function (r) { return showPast || (r.to || r.from) >= t; })
       .sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
-    $("cad-r-list").innerHTML = rows.length ? rows.map(function (r, i) {
+    var tb = $("cad-r-list");
+    tb.innerHTML = rows.length ? rows.map(function (r, i) {
+      var cls = OFF.indexOf(r.status) >= 0 ? "LEAVE" : r.status === "HALF DAY" ? "HALF" : "WORKING";
       return "<tr><td>" + esc(r.from) + "</td><td>" + esc(r.to || r.from) + "</td><td>" + esc(r.department) + "</td><td>" +
-        (esc(r.employee) || '<span class="muted">whole dept</span>') + '</td><td><span class="pill">' + esc(r.status) +
-        "</span></td><td>" + esc(r.label) + "</td><td>" + esc(r.min_hours) + '</td><td><button class="link danger" data-rm="' + i + '">Remove</button></td></tr>';
-    }).join("") : '<tr><td colspan="8" class="muted">No entries.</td></tr>';
-    $("cad-r-list").querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () {
+        (esc(r.employee) || '<span class="muted">' + (r.department === "ALL" ? "everyone" : "whole dept") + "</span>") + '</td><td><span class="pill ' + cls + '">' + esc(r.status) +
+        "</span></td><td>" + esc(r.label) + "</td><td>" + esc(r.min_hours) + '</td><td style="text-align:right"><button class="link danger" data-rm="' + i + '">Remove</button></td></tr>';
+    }).join("") : '<tr class="empty"><td colspan="8">' + (ROSTER.length ? "No upcoming entries. Tick Show past to see older ones." : "No roster entries yet.") + "</td></tr>";
+    stagger(tb);
+    tb.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () {
       var r = rows[+b.getAttribute("data-rm")], key = JSON.stringify(r);
       if (!confirm("Remove " + r.status + " on " + r.from + " for " + (r.employee || r.department) + "?")) return;
       busy(b, true);
       update("ROSTER", function (list) { var done = false;
         return list.filter(function (x) { if (!done && JSON.stringify(x) === key) { done = true; return false; } return true; }); })
-        .then(function (list) { ROSTER = list; renderAll(); toast("Removed."); })
+        .then(function (list) { removeRow(b, function () { ROSTER = list; renderAll(); toast("Removed."); }); })
         .catch(function (e) { busy(b, false); toast(e.message, true); });
     }; });
   }
@@ -321,10 +431,12 @@
       var daily = runs.filter(function (r) { return r.name === "Commitment sheets"; })[0];
       $("cad-s-run").innerHTML = daily ? '<span class="pill ' + esc(daily.conclusion || daily.status) + '">' +
         esc(daily.conclusion || daily.status) + '</span> <span class="muted small">' + esc(ago(daily.created_at)) + "</span>" : "-";
-      $("cad-x-list").innerHTML = runs.length ? runs.map(function (r) { var st = r.conclusion || r.status;
+      var tb = $("cad-x-list");
+      tb.innerHTML = runs.length ? runs.map(function (r) { var st = r.conclusion || r.status;
         return "<tr><td>" + esc(r.name) + '</td><td><span class="pill ' + esc(st) + '">' + esc(st) + "</span></td><td>" + esc(r.event) +
-          "</td><td>" + esc(ago(r.created_at)) + '</td><td><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Open</a></td></tr>';
-      }).join("") : '<tr><td colspan="5" class="muted">No runs yet.</td></tr>';
+          "</td><td>" + esc(ago(r.created_at)) + '</td><td style="text-align:right"><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Open</a></td></tr>';
+      }).join("") : '<tr class="empty"><td colspan="5">No runs yet.</td></tr>';
+      stagger(tb);
       return runs;
     });
   }
@@ -335,30 +447,47 @@
         .catch(function () {}); }, 10000);
   }
 
-  // ---------- events ----------
+  // ---------- tabs ----------
+  function moveInk() { var on = root.querySelector(".tab.on"), ink = $("cad-ink"); if (!on || !on.offsetWidth) return;
+    ink.style.left = on.offsetLeft + "px"; ink.style.width = on.offsetWidth + "px"; }
   root.querySelectorAll(".tab").forEach(function (t) { t.onclick = function () {
     root.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("on", x === t); });
     root.querySelectorAll("[data-pane]").forEach(function (p) { p.classList.toggle("hide", p.getAttribute("data-pane") !== t.getAttribute("data-tab")); });
+    moveInk();
     if (t.getAttribute("data-tab") === "run") loadRuns().catch(function (e) { toast(e.message, true); });
   }; });
+  window.addEventListener("resize", moveInk);
+
+  // ---------- events ----------
   $("cad-e-q").oninput = renderEmployees;
+  $("cad-e-filter").onchange = renderEmployees;
   $("cad-e-cancel").onclick = stopEdit;
-  $("cad-r-dept").onchange = function () { fillEmp($("cad-r-emp"), this.value, "Whole department"); };
-  $("cad-x-dept").onchange = function () { fillEmp($("cad-x-emp"), this.value, "Everyone"); };
-  $("cad-r-status").onchange = function () { $("cad-r-min-wrap").classList.toggle("hide", ["HALF DAY", "WORKING"].indexOf(this.value) < 0); };
+  $("cad-e-dept").onchange = function () { var w = $("cad-e-newdept-wrap"), show = this.value === NEW_DEPT;
+    w.classList.toggle("hide", !show); if (show) { w.classList.remove("reveal"); void w.offsetWidth; w.classList.add("reveal"); $("cad-e-newdept").focus(); } };
+  $("cad-r-dept").onchange = fillRosterEmp;
+  $("cad-x-dept").onchange = fillRun;
+  $("cad-r-status").onchange = function () { var s = this.value, w = $("cad-r-min-wrap"), need = s === "HALF DAY" || s === "WORKING";
+    w.classList.toggle("hide", !need); if (need) { w.classList.remove("reveal"); void w.offsetWidth; w.classList.add("reveal"); }
+    $("cad-r-min").options[0].textContent = s === "WORKING" ? "Select minimum..." : "Half of normal";
+    $("cad-r-min-lab").innerHTML = "Minimum hours" + (s === "WORKING" ? ' <span class="req">*</span>' : "");
+    $("cad-r-label-wrap").classList.toggle("hide", need); if (need) { $("cad-r-label").value = ""; $("cad-r-custom-wrap").classList.add("hide"); } };
+  $("cad-r-label").onchange = function () { var show = this.value === "__custom"; $("cad-r-custom-wrap").classList.toggle("hide", !show); if (show) $("cad-r-custom").focus(); };
   $("cad-r-past").onchange = renderRoster;
-  $("cad-x-reload").onclick = function () { loadRuns().catch(function (e) { toast(e.message, true); }); };
+  $("cad-x-reload").onclick = function () { var b = this; busy(b, true); loadRuns().catch(function (e) { toast(e.message, true); }).then(function () { busy(b, false); }); };
 
   $("cad-e-save").onclick = function () {
-    var e = formEmployee(), btn = this, sheet = /^https:\/\/docs\.google\.com\/spreadsheets\//;
-    if (!e.name || !e.department) return toast("Name and department are required.", true);
-    if (!sheet.test(e.commitment_url) || !sheet.test(e.reporting_url))
-      return toast("Both sheet links must be Google Sheets links (https://docs.google.com/spreadsheets/...).", true);
+    var e = formEmployee(), btn = this, sheet = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]{10,}/;
+    if (!e.name) return bad("cad-e-name", "Enter the employee's name.");
+    if (!$("cad-e-dept").value) return bad("cad-e-dept", "Pick a department, or choose + New department.");
+    if (!e.department) return bad("cad-e-newdept", "Type the new department's name.");
+    if (!e.type) return bad("cad-e-type", "Pick Full-time or Intern.");
+    if (!sheet.test(e.commitment_url)) return bad("cad-e-commit", "Paste the commitment sheet's Google Sheets link.");
+    if (!sheet.test(e.reporting_url)) return bad("cad-e-report", "Paste the reporting sheet's Google Sheets link.");
     if (!e.hubstaff_name) delete e.hubstaff_name;
     if (!e.commitment_tab) delete e.commitment_tab;
     var was = editing; busy(btn, true);
     update("EMPLOYEES", function (list) {
-      var clash = list.some(function (x) { return x.name.toLowerCase() === e.name.toLowerCase() && x.name !== was; });
+      var clash = list.some(function (x) { return lc(x.name) === lc(e.name) && x.name !== was; });
       if (clash) throw new Error("An employee named " + e.name + " already exists.");
       if (was) return list.map(function (x) { return x.name === was ? e : x; });
       return list.concat([e]);
@@ -367,28 +496,45 @@
   };
 
   $("cad-r-add").onclick = function () {
-    var from = $("cad-r-from").value, to = $("cad-r-to").value || from, status = $("cad-r-status").value, btn = this;
-    if (!from) return toast("Pick a From date.", true);
-    if (to < from) return toast("To date is before From date.", true);
-    if (status === "WORKING" && !$("cad-r-min").value.trim()) return toast("WORKING needs Minimum hours.", true);
-    var emp = $("cad-r-emp").value, dept = $("cad-r-dept").value;
+    var btn = this, from = $("cad-r-from").value, to = $("cad-r-to").value || from, status = $("cad-r-status").value;
+    var dept = $("cad-r-dept").value, emp = $("cad-r-emp").value, lab = $("cad-r-label").value, min = $("cad-r-min").value;
+    if (!active().length) return toast("Add employees first.", true);
+    if (!from) return bad("cad-r-from", "Pick the From date.");
+    if (to < from) return bad("cad-r-to", "The To date is before the From date.");
+    if (!dept) return bad("cad-r-dept", "Pick a department, or ALL for everyone.");
+    if (!status) return bad("cad-r-status", "Pick a status.");
+    if (status === "WORKING" && !min) return bad("cad-r-min", "Pick the minimum hours for this custom working day.");
+    if (lab === "__custom") { lab = $("cad-r-custom").value.trim(); if (!lab) return bad("cad-r-custom", "Type the custom text, or pick another option."); }
     if (emp) { var e = active().filter(function (x) { return x.name === emp; })[0]; if (e) dept = e.department; }
-    var entry = { from: from, to: to, department: dept, employee: emp, status: status, label: $("cad-r-label").value.trim(),
-      min_hours: ["HALF DAY", "WORKING"].indexOf(status) >= 0 ? $("cad-r-min").value.trim() : "" };
+    var isMin = status === "HALF DAY" || status === "WORKING";
+    var entry = { from: from, to: to, department: dept, employee: emp, status: status, label: isMin ? "" : lab, min_hours: isMin ? min : "" };
+    var who = emp || (dept === "ALL" ? "everyone" : "the whole " + dept + " department");
+    if (dept === "ALL" && !emp && OFF.indexOf(status) >= 0 &&
+        !confirm("Mark " + who + " as " + status + " from " + from + " to " + to + "?")) return;
     var cutoff = dayISO(-60); busy(btn, true);
     update("ROSTER", function (list) {
+      var dup = list.some(function (x) { return x.from === entry.from && (x.to || x.from) === entry.to && lc(x.department) === lc(entry.department) &&
+        lc(x.employee) === lc(entry.employee) && x.status === entry.status; });
+      if (dup) throw new Error("That entry is already in the roster.");
       // drop entries that ended more than 60 days ago to keep the variable small
       return list.filter(function (x) { return (x.to || x.from) >= cutoff; }).concat([entry]);
-    }).then(function (list) { ROSTER = list; $("cad-r-label").value = ""; renderAll(); toast("Added to the roster."); })
-      .catch(function (err) { toast(err.message, true); }).then(function () { busy(btn, false); });
+    }).then(function (list) {
+      ROSTER = list; renderAll(); toast("Added " + status + " for " + who + ".");
+      ["cad-r-from", "cad-r-to", "cad-r-custom"].forEach(function (id) { $(id).value = ""; });
+      ["cad-r-status", "cad-r-label", "cad-r-min"].forEach(function (id) { $(id).value = ""; });
+      $("cad-r-status").onchange.call($("cad-r-status")); $("cad-r-custom-wrap").classList.add("hide");
+    }).catch(function (err) { toast(err.message, true); }).then(function () { busy(btn, false); });
   };
 
   $("cad-x-go").onclick = function () {
     var btn = this, date = $("cad-x-date").value, dept = $("cad-x-dept").value, emp = $("cad-x-emp").value, dry = $("cad-x-dry").checked;
-    if (!confirm((dry ? "Dry run" : "Mark commitment sheets") + " for " + (emp || dept || "everyone") + " on " + (date || "yesterday") + "?")) return;
+    if (!date) return bad("cad-x-date", "Pick the date to mark.");
+    if (date >= dayISO(0)) return bad("cad-x-date", "Pick a past date: a day can only be marked after it's over.");
+    if (!active().length) return toast("Add employees first.", true);
+    if (!confirm((dry ? "Dry run" : "Mark commitment sheets") + " for " + (emp || dept || "everyone") + " on " + date + "?")) return;
     busy(btn, true);
     dispatch("daily.yml", { date: date, department: emp ? "" : dept, employee: emp, dry_run: dry ? "true" : "false" })
-      .then(function () { toast("Started. Progress shows under Recent runs."); setTimeout(poll, 3000); })
+      .then(function () { toast("Started. Progress shows under Recent runs."); setTimeout(function () { loadRuns().catch(function () {}); poll(); }, 3000); })
       .catch(function (e) { toast(e.message, true); }).then(function () { busy(btn, false); });
   };
 
@@ -396,7 +542,8 @@
 
   $("cad-unlock").onclick = function () {
     var s = { repo: $("cad-repo").value.trim(), token: $("cad-token").value.trim() };
-    if (!/^[\w.-]+\/[\w.-]+$/.test(s.repo) || !s.token) return toast("Fill in repository and token.", true);
+    if (!/^[\w.-]+\/[\w.-]+$/.test(s.repo)) return bad("cad-repo", "Enter the repository as owner/name.");
+    if (!s.token) return bad("cad-token", "Paste your GitHub token.");
     var btn = this; busy(btn, true); S = s;
     start().then(function () { saveSettings(s, $("cad-remember").checked); })
       .catch(function (e) { S = null; toast(e.message, true); showLock(); })
@@ -404,7 +551,8 @@
   };
 
   function showLock() { $("cad-lock").classList.remove("hide"); $("cad-main").classList.add("hide"); $("cad-lock-btn").classList.add("hide"); }
-  function showMain() { $("cad-lock").classList.add("hide"); $("cad-main").classList.remove("hide"); $("cad-lock-btn").classList.remove("hide"); }
+  function showMain() { $("cad-lock").classList.add("hide"); $("cad-main").classList.remove("hide"); $("cad-lock-btn").classList.remove("hide");
+    requestAnimationFrame(moveInk); }
 
   function start() {
     return gh("").then(function (r) {
@@ -413,7 +561,7 @@
       return Promise.all([readVar("EMPLOYEES"), readVar("ROSTER")]);
     }).then(function (v) {
       EMP = v[0]; ROSTER = v[1]; showMain(); stopEdit(); renderAll();
-      $("cad-x-date").value = dayISO(-1); if (!$("cad-r-from").value) $("cad-r-from").value = dayISO(0);
+      $("cad-x-date").value = dayISO(-1); $("cad-x-date").max = dayISO(-1);
       return loadRuns().catch(function () {});
     });
   }
