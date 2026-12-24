@@ -50,8 +50,11 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 2. **Hubstaff:** add the email and password secrets. Then, in the **Actions** tab, run **Check Hubstaff login** to confirm it reads the report.
 3. **Groq:** add `GROQ_API_KEY`.
 4. **Dashboard:**
-   - Paste [dashboard/dashboard.html](dashboard/dashboard.html) into a FlexiFunnels **HTML element**.
-   - Unlock it with a GitHub token (below).
+   - Paste the two lines of [dashboard/embed.html](dashboard/embed.html) into a FlexiFunnels **HTML element** (not the big dashboard.html:
+     FlexiFunnels rewrites long inline scripts and breaks them). The page then loads the dashboard from this repo through jsDelivr,
+     so later changes appear by themselves within a minute or two.
+   - Unlock it once with a GitHub token (below), then in **Settings** turn on **Access on every device** with a dashboard password.
+     From then on, any device only needs that password.
    - Add your employees, with name, department, full-time or intern, Hubstaff name, commitment sheet link and reporting sheet link.
 5. **Done.** The **Commitment sheets** workflow runs daily at 12:00 IST. From the dashboard's **Run** tab you can also run it for any date, department or person, or as a dry run.
 
@@ -60,7 +63,7 @@ Go to GitHub → Settings → Developer settings → **Fine-grained tokens** →
 - **Repository access:** only `Hubstaff_commitment_Agent`.
 - **Permissions:** **Actions: Read and write**, **Variables: Read and write**, **Contents: Read and write** (Contents is used only for roster imports).
 
-The token is kept only in the browser that uses it. The HTML contains no secrets. Anyone with such a token can edit employees and the roster and start runs, so give one only to people who should.
+With password access on, the token is stored in `dashboard/access.json`, encrypted with the dashboard password (PBKDF2-SHA256, 600,000 rounds + AES-GCM). The repo is public, so use a long password; change it or turn access off in Settings. Without it, the token is kept only in the browser that uses it. The HTML contains no secrets. Anyone with such a token can edit employees and the roster and start runs, so give one only to people who should.
 
 ### Roster & leave
 In the dashboard, add leave, week off, holiday, half day, or a special shift (`WORKING` with minimum hours) for a person, a department or `ALL`, over a date range. A person's own entry beats a department entry, which beats `ALL`. Add entries **before 12:00 PM** so that day's run uses them.
@@ -81,4 +84,6 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 - **Public repo:** run logs are visible to others, so by default they show no names, hours or reasons. The commitment sheets themselves are the record.
 
 ## Development
+Edit `dashboard/dashboard.html`, then run `python scripts/build_dashboard.py` to regenerate `dashboard/app.js` (a test fails if you forget).
+
 `pip install -e ".[dev]" && pytest`. **Tests** runs on every push to `main`.

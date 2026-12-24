@@ -1,0 +1,20 @@
+name: Refresh dashboard
+
+# The FlexiFunnels page loads dashboard/app.js from jsDelivr. After it changes, clear jsDelivr's
+# cache so the page picks up the new version within a minute instead of up to a day.
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/app.js"]
+  workflow_dispatch:
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/dashboard/app.js" && exit 0
+            sleep 15
+          done
+          exit 1
