@@ -1,0 +1,46 @@
+name: Check Hubstaff login
+
+# Manual: signs in to Hubstaff, reads one day's report, and shows what it found.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Date to read (YYYY-MM-DD). Empty = yesterday"
+        required: false
+
+env:
+  HUBSTAFF_EMAIL: ${{ secrets.HUBSTAFF_EMAIL }}
+  HUBSTAFF_PASSWORD: ${{ secrets.HUBSTAFF_PASSWORD }}
+  GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+  CONTROL_PANEL_SPREADSHEET_ID: ${{ vars.CONTROL_PANEL_SPREADSHEET_ID }}
+  HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
+  HUBSTAFF_REPORT_URL: ${{ vars.HUBSTAFF_REPORT_URL }}
+  HUBSTAFF_TIME_COLUMN: ${{ vars.HUBSTAFF_TIME_COLUMN }}
+  TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m playwright install --with-deps chromium
+      - name: Sign in and read report
+        env:
+          IN_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$IN_DATE" ]; then python -m commitment_agent test-hubstaff --date "$IN_DATE"
+          else python -m commitment_agent test-hubstaff; fi
+      - name: Save screenshot + page
+        if: always() && vars.SHOW_DETAILS_IN_LOGS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hubstaff-check
+          path: debug/
+          if-no-files-found: ignore
+          retention-days: 3

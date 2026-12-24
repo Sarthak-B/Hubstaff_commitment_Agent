@@ -1,0 +1,20 @@
+name: Set up Control Panel
+
+# Manual, once: creates the Employees / Roster / Settings / Run Log tabs.
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      CONTROL_PANEL_SPREADSHEET_ID: ${{ vars.CONTROL_PANEL_SPREADSHEET_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - run: python -m commitment_agent init-control-panel
