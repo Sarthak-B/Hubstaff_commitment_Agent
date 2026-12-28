@@ -51,6 +51,10 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
     for n, emp in enumerate(people, start=1):
         who = f"employee {n}/{len(people)}" if cfg.quiet_logs else emp.name
         try:
+            if not emp.commitment_url:
+                raise ValueError("no commitment sheet link set in the dashboard")
+            if not emp.reporting_url:
+                raise ValueError("no reporting sheet link set in the dashboard: skipped, nothing written")
             plan = team.plan_for(emp, day)
             sheet = CommitmentSheet.open(gc, emp.commitment_url, emp.commitment_tab)
             existing = sheet.find(day)

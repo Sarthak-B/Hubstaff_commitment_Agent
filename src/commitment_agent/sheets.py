@@ -65,10 +65,19 @@ class CommitmentSheet:
     @classmethod
     def open(cls, gc: gspread.Client, url: str, tab: str = "") -> "CommitmentSheet":
         sh = gc.open_by_url(url)
-        ws = sh.worksheet(tab) if tab else sh.get_worksheet(0)
-        sheet = cls(ws)
-        sheet.refresh()
-        return sheet
+        if tab:
+            sheet = cls(sh.worksheet(tab))
+            sheet.refresh()
+            return sheet
+        # No tab given: the first tab that actually holds dated rows (e.g. Jai Sahu's is "Sheet2").
+        first = None
+        for ws in sh.worksheets():
+            sheet = cls(ws)
+            sheet.refresh()
+            if sheet.rows:
+                return sheet
+            first = first or sheet
+        return first
 
     def refresh(self) -> None:
         title = self.ws.title.replace("'", "''")

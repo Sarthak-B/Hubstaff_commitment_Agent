@@ -51,18 +51,44 @@ env:
   # Employee names/hours/reasons stay out of the (public) logs unless SHOW_DETAILS_IN_LOGS=true
   QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 180 # free Groq tier is rate-limited: large teams take a while
     steps:
+      # The 12:00 IST run is started from the Mac (launch agent) because GitHub's own schedule
+      # often starts hours late. GitHub's schedule stays as a backup: it does nothing if a run
+      # was already started by hand or by the Mac today.
+      - name: Skip if today's run already happened
+        id: guard
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          today=$(TZ=Asia/Kolkata date +%F)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?event=workflow_dispatch&per_page=20" \
+                --jq "[.workflow_runs[] | select(.conclusion != \"cancelled\") | .created_at] | map(select((. | fromdateiso8601 + 19800 | strftime(\"%Y-%m-%d\")) == \"$today\")) | length")
+          echo "dispatched runs today: $n"
+          [ "$n" -gt 0 ] && echo "skip=true" >> "$GITHUB_OUTPUT" || true
+      - name: Stop (already ran today)
+        if: steps.guard.outputs.skip == 'true'
+        run: echo "Today's run was already started at 12:00 by the Mac; nothing to do." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != 'true'
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != 'true'
         with:
           python-version: "3.12"
       - run: pip install .
+        if: steps.guard.outputs.skip != 'true'
       - run: python -m playwright install --with-deps chromium
+        if: steps.guard.outputs.skip != 'true'
       - name: Mark commitment sheets
+        if: steps.guard.outputs.skip != 'true'
         env:
           IN_DATE: ${{ inputs.date || github.event.client_payload.date }}
           IN_DEPT: ${{ inputs.department || github.event.client_payload.department }}
