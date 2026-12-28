@@ -6,7 +6,7 @@ import os
 from zoneinfo import ZoneInfo
 
 from .config import Config
-from .hubstaff_web import normalize_name
+from .hubstaff_api import normalize_name
 from .reporting_reader import ReportingReader
 from .rules import DayInput, decide, format_seconds
 from .sheets import TIME_RE, CommitmentSheet, google_client, reporting_excerpt

@@ -4,7 +4,7 @@ Every day at **12:00 PM IST** the agent reads each employee's **Hubstaff** hours
 
 ```
  Dashboard (FlexiFunnels)          GitHub Actions, daily 12:00 IST
- employees + roster/leave  ──►  1. Hubstaff (Playwright login) ── hours
+ employees + roster/leave  ──►  1. Hubstaff API (token) ─────────── hours
  (saved as GitHub Variables)    2. Reporting sheet (Groq LLM) ─── reported? reason?
                                 3. Commitment sheet ◄── green / white+note / yellow / red
 ```
@@ -20,8 +20,7 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 | Name | What |
 |---|---|
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | The whole JSON key file of a Google service account (see below) |
-| `HUBSTAFF_EMAIL` | Hubstaff login email (owner/manager, 2-step verification off) |
-| `HUBSTAFF_PASSWORD` | Hubstaff password |
+| `HUBSTAFF_API_TOKEN` | Hubstaff organization API token, assigned to an owner or manager (see Setup) |
 | `GROQ_API_KEY` | From [console.groq.com/keys](https://console.groq.com/keys) |
 | `ROSTER_IMPORT_PRIVATE_KEY` | Already set. Decrypts roster imports; its public half is in the dashboard HTML (see Roster import) |
 
@@ -38,7 +37,7 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Reads reporting sheets and roster sheets |
 | `GROQ_VISION_MODEL` | `qwen/qwen3.8-27b` | Reads roster photos |
 | `REPORT_MAX_CHARS` | `16000` | Characters of each reporting sheet sent to Groq |
-| `HUBSTAFF_ORG_ID`, `HUBSTAFF_REPORT_URL`, `HUBSTAFF_TIME_COLUMN` | auto / built-in / `Time` | Only if **Check Hubstaff login** shows wrong times |
+| `HUBSTAFF_ORG_ID` | auto | Only if the token sees more than one organization |
 | `SHOW_DETAILS_IN_LOGS` | off | `true` lists names, hours and reasons on each run's summary page. **Private repo only.** |
 
 ## Setup
@@ -47,7 +46,7 @@ Set these in repo **Settings → Secrets and variables → Actions**.
    - In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Sheets API**.
    - Go to **IAM & Admin → Service Accounts → Create**, then **Keys → Add key → JSON**. Paste the whole file into the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
    - Share each person's **commitment sheet as Editor** and **reporting sheet as Viewer** with the service account email (`client_email` in the JSON).
-2. **Hubstaff:** add the email and password secrets. Then, in the **Actions** tab, run **Check Hubstaff login** to confirm it reads the report.
+2. **Hubstaff:** in Hubstaff go to **Settings → Organization → API tokens**, create a token **assigned to an owner or manager** (a token sees only what its member can see) with expiry **Never**, and put it in the `HUBSTAFF_API_TOKEN` secret. Then, in the **Actions** tab, run **Check Hubstaff login** to confirm it reads the team's hours.
 3. **Groq:** add `GROQ_API_KEY`.
 4. **Dashboard:**
    - Paste the two lines of [dashboard/dashboard.html](dashboard/dashboard.html) into a FlexiFunnels **HTML element**. (The full code is in
@@ -78,7 +77,7 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 - **On-time reporting** is judged by what the reporting sheet contains when the job runs at 12:00. A manual re-run later in the day sees later entries.
 - **Re-running a date is safe.** The row is overwritten, and yellows are counted only from earlier days.
 - **Off days already typed** in column B (e.g. `WEEK OFF`) are kept.
-- **Missing from Hubstaff:** anyone not in that day's Hubstaff report counts as 0 hours. Check the Hubstaff name if that looks wrong.
+- **Missing from Hubstaff:** anyone with no tracked time that day counts as 0 hours. Check the Hubstaff name (exactly as in Hubstaff, case and spacing ignored) if that looks wrong.
 - **Failures:** if a person's sheet fails, everyone else is still processed. The run is marked failed, and GitHub emails you.
 - **Groq free tier:** about 8K tokens a minute and 100 requests a day. The agent waits when asked, so a large team takes 20–40 minutes, and more than ~100 people a day needs the paid plan.
 - **Public repo:** run logs are visible to others, so by default they show no names, hours or reasons. The commitment sheets themselves are the record.

@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--employee", default="", help="Only this employee (name as in the dashboard)")
     r.add_argument("--dry-run", action="store_true", help="Decide and log, but write nothing")
 
-    t = sub.add_parser("test-hubstaff", help="Sign in to Hubstaff, open the report and show the times it reads")
+    t = sub.add_parser("test-hubstaff", help="Read one day of Hubstaff tracked time through the API and show it")
     t.add_argument("--date", help="YYYY-MM-DD; default yesterday")
 
     i = sub.add_parser("import-roster", help="Read a roster sheet or image for the dashboard (encrypted in and out)")
@@ -40,12 +40,9 @@ def main(argv: list[str] | None = None) -> int:
         from .rules import format_seconds
 
         with cfg.hubstaff() as hub:
-            print(f"Signed in. Organization {hub.org_id}. Reading report for {day}...")
-            try:
-                times = hub.daily_seconds(day)
-            finally:
-                hub.snapshot(f"report_{day.isoformat()}")
-        print(f"{len(times)} members with tracked time (screenshot + HTML saved in debug/)")
+            print(f"Token OK. Organization {hub.org_id}, {hub.member_count} members visible. Reading {day}...")
+            times = hub.daily_seconds(day)
+        print(f"{len(times)} members with tracked time on {day}")
         if not cfg.quiet_logs:
             for name, seconds in sorted(times.items()):
                 print(f"  {format_seconds(seconds)}  {name}")

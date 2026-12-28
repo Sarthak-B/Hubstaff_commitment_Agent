@@ -29,15 +29,12 @@ concurrency:
 env:
   # Secrets
   GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-  HUBSTAFF_EMAIL: ${{ secrets.HUBSTAFF_EMAIL }}
-  HUBSTAFF_PASSWORD: ${{ secrets.HUBSTAFF_PASSWORD }}
+  HUBSTAFF_API_TOKEN: ${{ secrets.HUBSTAFF_API_TOKEN }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   # Variables
   EMPLOYEES: ${{ vars.EMPLOYEES }}   # managed from the dashboard
   ROSTER: ${{ vars.ROSTER }}         # managed from the dashboard
   HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
-  HUBSTAFF_REPORT_URL: ${{ vars.HUBSTAFF_REPORT_URL }}
-  HUBSTAFF_TIME_COLUMN: ${{ vars.HUBSTAFF_TIME_COLUMN }}
   GROQ_MODEL: ${{ vars.GROQ_MODEL }}
   REPORT_MAX_CHARS: ${{ vars.REPORT_MAX_CHARS }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
@@ -85,8 +82,6 @@ jobs:
           python-version: "3.12"
       - run: pip install .
         if: steps.guard.outputs.skip != 'true'
-      - run: python -m playwright install --with-deps chromium
-        if: steps.guard.outputs.skip != 'true'
       - name: Mark commitment sheets
         if: steps.guard.outputs.skip != 'true'
         env:
@@ -101,11 +96,3 @@ jobs:
           [ -n "$IN_EMP" ] && args+=(--employee "$IN_EMP")
           [ "$IN_DRY" = "true" ] && args+=(--dry-run)
           python -m commitment_agent run "${args[@]}"
-      - name: Save Hubstaff screenshots
-        if: failure() && vars.SHOW_DETAILS_IN_LOGS == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: debug
-          path: debug/
-          if-no-files-found: ignore
-          retention-days: 3

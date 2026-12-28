@@ -1,0 +1,105 @@
+"""Reads Hubstaff tracked time through the Hubstaff API v2 with an organization access token.
+
+No browser and no login: the token (Hubstaff > Settings > Organization > API tokens) is sent
+as a bearer token. It sees only what the member it is assigned to can see, so it must be
+assigned to an owner or manager.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+import time
+from collections import defaultdict
+
+import requests
+
+API = "https://api.hubstaff.com/v2"
+PAGE_LIMIT = 500
+
+
+class HubstaffError(RuntimeError):
+    pass
+
+
+def normalize_name(name: str) -> str:
+    return re.sub(r"\s+", " ", name or "").strip().lower()
+
+
+def sum_tracked(activities: list[dict], names: dict[int, str]) -> dict[str, int]:
+    """Daily activity rows (one per user/project/task) -> normalized member name -> total seconds."""
+    totals: dict[str, int] = defaultdict(int)
+    for a in activities:
+        name = names.get(a.get("user_id"))
+        if name:
+            totals[normalize_name(name)] += int(a.get("tracked") or 0)
+    return dict(totals)
+
+
+class HubstaffAPI:
+    def __init__(self, token: str, org_id: str = ""):
+        self.org_id = org_id
+        self.s = requests.Session()
+        self.s.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/json"})
+        self.names: dict[int, str] = {}  # user_id -> name
+
+    def __enter__(self) -> "HubstaffAPI":
+        if not self.org_id:
+            self.org_id = self._find_org_id()
+        members = self._all(f"/organizations/{self.org_id}/members", "members", {"include[]": "users"},
+                            sideload=self._remember_users)
+        if len(members) <= 1:
+            raise HubstaffError(
+                "The Hubstaff token sees only one member, so it is assigned to a regular member. Create a "
+                "token assigned to an owner or manager (Hubstaff > Settings > Organization > API tokens) "
+                "and put it in the HUBSTAFF_API_TOKEN secret.")
+        self.member_count = len(members)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.s.close()
+
+    def _get(self, path: str, params: dict) -> dict:
+        for attempt in range(4):
+            r = self.s.get(API + path, params=params, timeout=60)
+            if r.status_code == 429 or r.status_code >= 500:
+                time.sleep(int(r.headers.get("Retry-After") or 5 * (attempt + 1)))
+                continue
+            if r.status_code == 401:
+                raise HubstaffError("Hubstaff rejected the token (expired, revoked, or its member left). "
+                                    "Create a new one and update the HUBSTAFF_API_TOKEN secret.")
+            if r.status_code == 403:
+                raise HubstaffError(f"The Hubstaff token is not allowed to read {path}: assign it to an owner or manager.")
+            r.raise_for_status()
+            return r.json()
+        raise HubstaffError(f"Hubstaff API kept failing for {path} (HTTP {r.status_code})")
+
+    def _all(self, path: str, key: str, params: dict, sideload=None) -> list[dict]:
+        items: list[dict] = []
+        params = {**params, "page_limit": PAGE_LIMIT}
+        while True:
+            data = self._get(path, params)
+            items += data.get(key, [])
+            if sideload:
+                sideload(data)
+            nxt = (data.get("pagination") or {}).get("next_page_start_id")
+            if not nxt:
+                return items
+            params["page_start_id"] = nxt
+
+    def _remember_users(self, data: dict) -> None:
+        for u in data.get("users", []):
+            self.names[u["id"]] = u.get("name") or f"{u.get('first_name', '')} {u.get('last_name', '')}"
+
+    def _find_org_id(self) -> str:
+        orgs = self._get("/organizations", {}).get("organizations", [])
+        if len(orgs) != 1:
+            raise HubstaffError(f"The token sees {len(orgs)} organizations; set the HUBSTAFF_ORG_ID variable")
+        return str(orgs[0]["id"])
+
+    def daily_seconds(self, day: dt.date) -> dict[str, int]:
+        """Normalized member name -> tracked seconds for `day`."""
+        rows = self._all(f"/organizations/{self.org_id}/activities/daily", "daily_activities",
+                         {"date[start]": day.isoformat(), "date[stop]": day.isoformat(), "include[]": "users"},
+                         sideload=self._remember_users)
+        return sum_tracked(rows, self.names)
