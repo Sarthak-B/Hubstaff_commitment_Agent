@@ -168,19 +168,14 @@ class CommitmentSheet:
 
 # ------------------------------------------------------------- Reporting sheet
 
-def reporting_excerpt(gc: gspread.Client, url: str, day: dt.date,
-                      window: int = 6, max_chars: int = 16_000) -> str:
-    """Text view of every tab, focused on rows that mention `day`, including cell notes."""
-    sh = gc.open_by_url(url)
-    meta = sh.fetch_sheet_metadata(params={
+def _reporting_tabs(gc: gspread.Client, url: str) -> list[tuple[str, list[str]]]:
+    """(tab title, one text line per row incl. cell notes) for every tab of a reporting sheet."""
+    meta = gc.open_by_url(url).fetch_sheet_metadata(params={
         "includeGridData": "true",
         "fields": "sheets(properties.title,data.rowData.values(formattedValue,note))",
     })
-    pats = date_patterns(day)
-    tabs: list[tuple[str, list[str], set[int], bool]] = []
-    any_match = False
+    tabs = []
     for s in meta.get("sheets", []):
-        title = s["properties"]["title"]
         lines: list[str] = []
         for i, rd in enumerate((s.get("data") or [{}])[0].get("rowData", []), start=1):
             parts = []
@@ -192,6 +187,24 @@ def reporting_excerpt(gc: gspread.Client, url: str, day: dt.date,
                 if note:
                     parts.append(f"[note on {_col_letter(j)}{i}: {note}]")
             lines.append(f"row {i}: " + " | ".join(parts) if parts else "")
+        tabs.append((s["properties"]["title"], lines))
+    return tabs
+
+
+def reporting_mentions(gc: gspread.Client, url: str, day: dt.date) -> bool:
+    """True if any tab name or row of the reporting sheet mentions `day` (no LLM: used for reminders)."""
+    pats = date_patterns(day)
+    return any(mentions_date(title, pats) or any(line and mentions_date(line, pats) for line in lines)
+               for title, lines in _reporting_tabs(gc, url))
+
+
+def reporting_excerpt(gc: gspread.Client, url: str, day: dt.date,
+                      window: int = 6, max_chars: int = 16_000) -> str:
+    """Text view of every tab, focused on rows that mention `day`, including cell notes."""
+    pats = date_patterns(day)
+    tabs: list[tuple[str, list[str], set[int], bool]] = []
+    any_match = False
+    for title, lines in _reporting_tabs(gc, url):
         hits = {i for i, line in enumerate(lines) if line and mentions_date(line, pats)}
         title_hit = mentions_date(title, pats)
         any_match |= bool(hits) or title_hit

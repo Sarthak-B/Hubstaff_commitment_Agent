@@ -5,8 +5,9 @@ Implemented in [src/commitment_agent/rules.py](src/commitment_agent/rules.py); t
 Defaults marked ⚙ can be changed with GitHub repo variables (see README).
 
 ## Schedule
-- Runs daily at **12:00 PM IST**, evaluating **yesterday** for every active employee.
-- Whatever is in the reporting sheet at 12:00 PM counts as "updated on time".
+- **10:15 AM IST** ⚙: reminder email to everyone whose reporting sheet doesn't mention yesterday yet.
+- **11:15 AM IST** ⚙: marks **yesterday** for every active employee; done before 12:00.
+- Whatever is in the reporting sheet at 11:15 AM counts as "updated on time".
 
 ## Commitment sheet layout
 One continuous sheet per employee, header in row 1, one row per date. A missing date row is added at the bottom.

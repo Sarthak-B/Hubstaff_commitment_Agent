@@ -42,6 +42,7 @@ class HubstaffAPI:
         self.s = requests.Session()
         self.s.headers.update({"Authorization": f"Bearer {token}", "Accept": "application/json"})
         self.names: dict[int, str] = {}  # user_id -> name
+        self.emails: dict[int, str] = {}  # user_id -> email
 
     def __enter__(self) -> "HubstaffAPI":
         if not self.org_id:
@@ -90,12 +91,18 @@ class HubstaffAPI:
     def _remember_users(self, data: dict) -> None:
         for u in data.get("users", []):
             self.names[u["id"]] = u.get("name") or f"{u.get('first_name', '')} {u.get('last_name', '')}"
+            if u.get("email"):
+                self.emails[u["id"]] = u["email"]
 
     def _find_org_id(self) -> str:
         orgs = self._get("/organizations", {}).get("organizations", [])
         if len(orgs) != 1:
             raise HubstaffError(f"The token sees {len(orgs)} organizations; set the HUBSTAFF_ORG_ID variable")
         return str(orgs[0]["id"])
+
+    def member_emails(self) -> dict[str, str]:
+        """Normalized member name -> email, for everyone the token can see."""
+        return {normalize_name(n): self.emails[uid] for uid, n in self.names.items() if uid in self.emails}
 
     def daily_seconds(self, day: dt.date) -> dict[str, int]:
         """Normalized member name -> tracked seconds for `day`."""

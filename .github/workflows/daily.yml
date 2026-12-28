@@ -1,8 +1,18 @@
 name: Commitment sheets
+run-name: ${{ (github.event_name == 'schedule' || inputs.auto) && 'Daily automatic run' || 'Commitment sheets' }}
 
+# Every day: reminder emails at REMIND_TIME (default 10:15 IST), then the commitment sheets are
+# marked at RUN_TIME (default 11:15 IST), so everything is done before 12:00.
+#
+# GitHub often starts scheduled runs hours late, so the schedule fires several times early in the
+# morning. The first run of the day waits until the exact times; later ones see it and stop.
+# The Mac's launch agent also starts one (auto=true) as a backup.
 on:
   schedule:
-    - cron: "30 6 * * *" # 12:00 IST daily (GitHub may start a few minutes late)
+    - cron: "50 23 * * *" # 05:20 IST
+    - cron: "50 1 * * *"  # 07:20 IST
+    - cron: "20 3 * * *"  # 08:50 IST
+    - cron: "40 4 * * *"  # 10:10 IST
   workflow_dispatch:
     inputs:
       date:
@@ -18,19 +28,19 @@ on:
         description: "Decide but write nothing"
         type: boolean
         default: false
+      auto:
+        description: "Daily automatic run: send reminders and wait for the set times"
+        type: boolean
+        default: false
   repository_dispatch:
     types: [run-commitment]
-
-# Two runs must never write the same sheets at once.
-concurrency:
-  group: commitment-agent
-  cancel-in-progress: false
 
 env:
   # Secrets
   GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
   HUBSTAFF_API_TOKEN: ${{ secrets.HUBSTAFF_API_TOKEN }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  REMINDER_APP_PASSWORD: ${{ secrets.REMINDER_APP_PASSWORD }}
   # Variables
   EMPLOYEES: ${{ vars.EMPLOYEES }}   # managed from the dashboard
   ROSTER: ${{ vars.ROSTER }}         # managed from the dashboard
@@ -38,6 +48,9 @@ env:
   GROQ_MODEL: ${{ vars.GROQ_MODEL }}
   REPORT_MAX_CHARS: ${{ vars.REPORT_MAX_CHARS }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  REMIND_TIME: ${{ vars.REMIND_TIME || '10:15' }}
+  RUN_TIME: ${{ vars.RUN_TIME || '11:15' }}
+  REMINDER_FROM: ${{ vars.REMINDER_FROM || 'hr@flexifunnels.com' }}
   # Optional rule overrides (defaults in code)
   FULL_TIME_MIN: ${{ vars.FULL_TIME_MIN }}
   INTERN_MIN: ${{ vars.INTERN_MIN }}
@@ -53,37 +66,85 @@ permissions:
   actions: read
 
 jobs:
-  run:
+  guard:
     runs-on: ubuntu-latest
-    timeout-minutes: 180 # free Groq tier is rate-limited: large teams take a while
+    timeout-minutes: 5
+    outputs:
+      auto: ${{ steps.g.outputs.auto }}
+      skip: ${{ steps.g.outputs.skip }}
     steps:
-      # The 12:00 IST run is started from the Mac (launch agent) because GitHub's own schedule
-      # often starts hours late. GitHub's schedule stays as a backup: it does nothing if a run
-      # was already started by hand or by the Mac today.
-      - name: Skip if today's run already happened
-        id: guard
-        if: github.event_name == 'schedule'
+      - id: g
         env:
           GH_TOKEN: ${{ github.token }}
+          AUTO: ${{ github.event_name == 'schedule' || inputs.auto }}
         run: |
-          today=$(TZ=Asia/Kolkata date +%F)
-          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?event=workflow_dispatch&per_page=20" \
-                --jq "[.workflow_runs[] | select(.conclusion != \"cancelled\") | .created_at] | map(select((. | fromdateiso8601 + 19800 | strftime(\"%Y-%m-%d\")) == \"$today\")) | length")
-          echo "dispatched runs today: $n"
-          [ "$n" -gt 0 ] && echo "skip=true" >> "$GITHUB_OUTPUT" || true
-      - name: Stop (already ran today)
-        if: steps.guard.outputs.skip == 'true'
-        run: echo "Today's run was already started at 12:00 by the Mac; nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          echo "auto=$AUTO" >> "$GITHUB_OUTPUT"
+          [ "$AUTO" = "true" ] || exit 0
+          start=$(TZ="$TIMEZONE" date -d "today 00:00" +%s)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?per_page=50" --jq \
+            "[.workflow_runs[] | select(.display_title == \"Daily automatic run\" and .id < ${{ github.run_id }}
+              and .conclusion != \"cancelled\" and (.created_at | fromdateiso8601) >= $start)] | length")
+          echo "earlier automatic runs today: $n"
+          if [ "$n" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Today's automatic run was already started; nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  remind:
+    needs: guard
+    if: needs.guard.outputs.auto == 'true' && needs.guard.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340 # may wait up to ~5h for REMIND_TIME
+    steps:
+      - name: Wait until reminder time
+        id: wait
+        run: |
+          now=$(date +%s)
+          remind=$(TZ="$TIMEZONE" date -d "today $REMIND_TIME" +%s)
+          deadline=$(TZ="$TIMEZONE" date -d "today $RUN_TIME" +%s)
+          if [ "$now" -ge "$deadline" ]; then
+            echo "Started after $RUN_TIME: too late for reminders." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "late=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$remind" -gt "$now" ]; then
+            echo "Waiting $(( (remind - now) / 60 )) min until $REMIND_TIME"; sleep $(( remind - now ))
+          fi
       - uses: actions/checkout@v4
-        if: steps.guard.outputs.skip != 'true'
+        if: steps.wait.outputs.late != 'true'
       - uses: actions/setup-python@v5
-        if: steps.guard.outputs.skip != 'true'
+        if: steps.wait.outputs.late != 'true'
         with:
           python-version: "3.12"
       - run: pip install .
-        if: steps.guard.outputs.skip != 'true'
+        if: steps.wait.outputs.late != 'true'
+      - name: Email reminders
+        if: steps.wait.outputs.late != 'true'
+        run: python -m commitment_agent remind
+
+  mark:
+    needs: [guard, remind]
+    # Runs even if reminders failed or were skipped (manual runs), but never twice in a day.
+    if: always() && needs.guard.result == 'success' && needs.guard.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330 # free Groq tier is rate-limited: large teams take a while
+    # Two runs must never write the same sheets at once.
+    concurrency:
+      group: commitment-agent
+      cancel-in-progress: false
+    steps:
+      - name: Wait until run time
+        if: needs.guard.outputs.auto == 'true'
+        run: |
+          now=$(date +%s); target=$(TZ="$TIMEZONE" date -d "today $RUN_TIME" +%s)
+          if [ "$target" -gt "$now" ]; then
+            echo "Waiting $(( (target - now) / 60 )) min until $RUN_TIME"; sleep $(( target - now ))
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
       - name: Mark commitment sheets
-        if: steps.guard.outputs.skip != 'true'
         env:
           IN_DATE: ${{ inputs.date || github.event.client_payload.date }}
           IN_DEPT: ${{ inputs.department || github.event.client_payload.department }}

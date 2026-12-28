@@ -26,6 +26,10 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--upload", default="", help="Encrypted image file (source=image)")
     i.add_argument("--out", required=True, help="Where to write the encrypted result")
 
+    m = sub.add_parser("remind", help="Email everyone whose reporting sheet doesn't mention yesterday yet")
+    m.add_argument("--date", help="YYYY-MM-DD; default yesterday")
+    m.add_argument("--dry-run", action="store_true", help="Find who would be reminded, but send nothing")
+
     n = sub.add_parser("rename-sheet", help="Rename a Google Sheet shared with the service account as Editor")
     n.add_argument("--url", required=True, help="Sheet link")
     n.add_argument("--title", required=True, help="New name")
@@ -36,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
         return import_roster(args)
     if args.cmd == "rename-sheet":
         return rename_sheet(args)
-    cfg = Config.from_env(need_google=args.cmd == "run")
+    cfg = Config.from_env(need_google=args.cmd in ("run", "remind"))
 
     from .runner import run, yesterday
 
@@ -56,8 +60,44 @@ def main(argv: list[str] | None = None) -> int:
             print("Names and times hidden because the repo is public: make it private and set SHOW_DETAILS_IN_LOGS=true.")
         return 0
 
+    if args.cmd == "remind":
+        return remind(cfg, day, args.dry_run)
+
     failures = run(cfg, day, args.department, args.employee, args.dry_run)
     return 1 if failures else 0
+
+
+def remind(cfg: Config, day: dt.date, dry_run: bool) -> int:
+    import os
+
+    from . import reminders
+    from .runner import _summary
+    from .sheets import google_client
+    from .team import Team
+
+    env = lambda k, d="": os.environ.get(k, "").strip() or d
+    sender, password, deadline = env("REMINDER_FROM", "hr@flexifunnels.com"), env("REMINDER_APP_PASSWORD"), env("RUN_TIME", "11:15")
+    deadline_label = dt.datetime.strptime(deadline, "%H:%M").strftime("%-I:%M %p")
+    with cfg.hubstaff() as hub:
+        emails = hub.member_emails()
+    due, no_email, unreadable = reminders.due(Team.from_env(), google_client(cfg.google_credentials), day, emails)
+    title = f"### Reminders for {day}: {len(due)} to send"
+    lines = [title, "", f"- No email found in Hubstaff (check their Hubstaff name): {no_email}",
+             f"- Sheets that couldn't be read: {unreadable}"]
+    if not cfg.quiet_logs:
+        lines += ["", *[f"- {r.employee.name}" for r in due]]
+    if dry_run or not due:
+        _summary(lines + ["", "Dry run: nothing sent." if dry_run else "Nobody to remind."])
+        print("\n".join(lines))
+        return 0
+    if not password:
+        _summary(lines + ["", "Not sent: add the REMINDER_APP_PASSWORD secret."])
+        logging.error("REMINDER_APP_PASSWORD secret is missing: no reminders sent")
+        return 1
+    sent = reminders.send(due, day, deadline_label, sender, password)
+    _summary(lines + ["", f"Sent {sent} reminders from {sender}."])
+    print(f"Sent {sent} reminders")
+    return 0
 
 
 def rename_sheet(args) -> int:

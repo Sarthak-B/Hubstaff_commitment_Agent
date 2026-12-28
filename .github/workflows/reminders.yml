@@ -1,0 +1,42 @@
+name: Send reminders
+
+# Manual: emails everyone whose reporting sheet doesn't mention yesterday yet.
+# The daily automatic run already does this at REMIND_TIME; use this to test or to send extra ones.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only count who would get one; send nothing"
+        type: boolean
+        default: true
+
+env:
+  GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+  HUBSTAFF_API_TOKEN: ${{ secrets.HUBSTAFF_API_TOKEN }}
+  REMINDER_APP_PASSWORD: ${{ secrets.REMINDER_APP_PASSWORD }}
+  EMPLOYEES: ${{ vars.EMPLOYEES }}
+  ROSTER: ${{ vars.ROSTER }}
+  HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
+  TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  RUN_TIME: ${{ vars.RUN_TIME || '11:15' }}
+  REMINDER_FROM: ${{ vars.REMINDER_FROM || 'hr@flexifunnels.com' }}
+  QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - env:
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          if [ "$IN_DRY" = "true" ]; then python -m commitment_agent remind --dry-run
+          else python -m commitment_agent remind; fi
