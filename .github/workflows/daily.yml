@@ -48,6 +48,7 @@ env:
   GROQ_MODEL: ${{ vars.GROQ_MODEL }}
   REPORT_MAX_CHARS: ${{ vars.REPORT_MAX_CHARS }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  LATE_NIGHT_UNTIL: ${{ vars.LATE_NIGHT_UNTIL || '06:00' }}
   REMIND_TIME: ${{ vars.REMIND_TIME || '10:15' }}
   RUN_TIME: ${{ vars.RUN_TIME || '11:15' }}
   REMINDER_FROM: ${{ vars.REMINDER_FROM || 'hr@flexifunnels.com' }}

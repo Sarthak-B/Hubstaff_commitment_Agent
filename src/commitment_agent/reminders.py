@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 
 from .hubstaff_api import normalize_name
-from .sheets import TIME_RE, CommitmentSheet, google_client, reporting_mentions
+from .sheets import CommitmentSheet, is_off_label, reporting_mentions
 from .team import Employee, Team
 
 log = logging.getLogger(__name__)
@@ -53,8 +53,7 @@ def due(team: Team, gc, day: dt.date, emails: dict[str, str]) -> tuple[list[Remi
             continue
         try:
             existing = CommitmentSheet.open(gc, emp.commitment_url, emp.commitment_tab).find(day)
-            typed = existing.hours_text.strip() if existing else ""
-            if typed and not TIME_RE.match(typed) and typed.lower() not in ("green", "yellow", "red", "white"):
+            if existing and is_off_label(existing.hours_text):
                 continue  # off day already typed in the sheet (e.g. WEEK OFF)
             if reporting_mentions(gc, emp.reporting_url, day):
                 continue

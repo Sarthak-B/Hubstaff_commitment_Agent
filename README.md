@@ -31,6 +31,7 @@ Set these in repo **Settings → Secrets and variables → Actions**.
 |---|---|---|
 | `TIMEZONE` | `Asia/Kolkata` | |
 | `REMIND_TIME` / `RUN_TIME` | `10:15` / `11:15` | Reminder emails / marking. `RUN_TIME` is the real reporting deadline |
+| `LATE_NIGHT_UNTIL` | `06:00` | Work from midnight until this time is added to the day before when that day is short (see RULES.md) |
 | `REMINDER_FROM` | `hr@flexifunnels.com` | Sender of the reminder emails |
 | `FULL_TIME_MIN` / `INTERN_MIN` | `7:20` / `6:00` | Minimum hours |
 | `MAX_YELLOWS` | `2` | Yellows before every violation turns red |

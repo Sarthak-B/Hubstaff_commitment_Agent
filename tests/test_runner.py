@@ -10,6 +10,9 @@ class FakeHub:
     def daily_seconds(self, day):
         return {}
 
+    def late_night(self, day, tz, until="06:00"):
+        return {}
+
 
 def test_missing_reporting_link_is_skipped_and_nothing_written(monkeypatch):
     monkeypatch.setenv("EMPLOYEES", json.dumps([
@@ -22,7 +25,8 @@ def test_missing_reporting_link_is_skipped_and_nothing_written(monkeypatch):
     monkeypatch.setattr(runner, "ReportingReader", lambda model: object())
     monkeypatch.setattr(runner.CommitmentSheet, "open", classmethod(lambda cls, *a, **k: opened.append(a)))
     cfg = SimpleNamespace(hubstaff=lambda: contextlib.nullcontext(FakeHub()), google_credentials={},
-                          groq_model="m", quiet_logs=True, report_max_chars=1000)
+                          groq_model="m", quiet_logs=True, report_max_chars=1000,
+                          timezone="Asia/Kolkata", late_night_until="06:00")
 
     failures = runner.run(cfg, dt.date(2026, 12, 27))
 

@@ -52,7 +52,9 @@ def main(argv: list[str] | None = None) -> int:
         with cfg.hubstaff() as hub:
             print(f"Token OK. Organization {hub.org_id}, {hub.member_count} members visible. Reading {day}...")
             times = hub.daily_seconds(day)
+            late = hub.late_night(day, cfg.timezone, cfg.late_night_until)
         print(f"{len(times)} members with tracked time on {day}")
+        print(f"{len(late)} members worked after midnight (until {cfg.late_night_until} the next morning)")
         if not cfg.quiet_logs:
             for name, seconds in sorted(times.items()):
                 print(f"  {format_seconds(seconds)}  {name}")

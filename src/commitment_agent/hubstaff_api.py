@@ -11,6 +11,8 @@ import datetime as dt
 import re
 import time
 from collections import defaultdict
+from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -20,6 +22,31 @@ PAGE_LIMIT = 500
 
 class HubstaffError(RuntimeError):
     pass
+
+
+@dataclass
+class LateNight:
+    seconds: int
+    until: dt.datetime  # local time the last after-midnight work ended
+
+
+def _parse_time(text: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def sum_late_night(slots: list[dict], names: dict[int, str], tz: str) -> dict[str, LateNight]:
+    """10-minute activity slots -> normalized member name -> tracked seconds and when the work ended."""
+    out: dict[str, LateNight] = {}
+    for a in slots:
+        name, start = names.get(a.get("user_id")), a.get("starts_at") or a.get("time_slot")
+        tracked = int(a.get("tracked") or 0)
+        if not name or not start or tracked <= 0:
+            continue
+        end = (_parse_time(start) + dt.timedelta(seconds=tracked)).astimezone(ZoneInfo(tz))
+        key = normalize_name(name)
+        cur = out.get(key)
+        out[key] = LateNight((cur.seconds if cur else 0) + tracked, max(end, cur.until) if cur else end)
+    return out
 
 
 def normalize_name(name: str) -> str:
@@ -103,6 +130,17 @@ class HubstaffAPI:
     def member_emails(self) -> dict[str, str]:
         """Normalized member name -> email, for everyone the token can see."""
         return {normalize_name(n): self.emails[uid] for uid, n in self.names.items() if uid in self.emails}
+
+    def late_night(self, day: dt.date, tz: str, until: str = "06:00") -> dict[str, LateNight]:
+        """Work tracked after midnight following `day` (00:00 to `until` on day+1, local time)."""
+        zone, nxt = ZoneInfo(tz), day + dt.timedelta(days=1)
+        h, m = (int(x) for x in until.split(":")[:2])
+        start = dt.datetime.combine(nxt, dt.time(0, 0), zone).astimezone(dt.timezone.utc)
+        stop = dt.datetime.combine(nxt, dt.time(h, m), zone).astimezone(dt.timezone.utc)
+        slots = self._all(f"/organizations/{self.org_id}/activities", "activities",
+                          {"time_slot[start]": start.isoformat().replace("+00:00", "Z"),
+                           "time_slot[stop]": stop.isoformat().replace("+00:00", "Z")})
+        return sum_late_night(slots, self.names, tz)
 
     def daily_seconds(self, day: dt.date) -> dict[str, int]:
         """Normalized member name -> tracked seconds for `day`."""

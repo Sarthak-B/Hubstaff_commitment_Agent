@@ -12,6 +12,7 @@ env:
   HUBSTAFF_API_TOKEN: ${{ secrets.HUBSTAFF_API_TOKEN }}
   HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  LATE_NIGHT_UNTIL: ${{ vars.LATE_NIGHT_UNTIL || '06:00' }}
   QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
 
 jobs:

@@ -9,7 +9,7 @@ from .config import Config
 from .hubstaff_api import normalize_name
 from .reporting_reader import ReportingReader
 from .rules import DayInput, decide, format_seconds
-from .sheets import TIME_RE, CommitmentSheet, google_client, reporting_excerpt
+from .sheets import CommitmentSheet, google_client, is_off_label, reporting_excerpt
 from .team import Team
 
 log = logging.getLogger("commitment_agent")
@@ -27,6 +27,19 @@ def _summary(lines: list[str]) -> None:
             f.write("\n".join(lines) + "\n")
 
 
+def _clock(t: dt.datetime) -> str:
+    return t.strftime("%-I:%M %p")
+
+
+def _was_short(team: Team, emp, sheet: CommitmentSheet, day: dt.date, seconds: int) -> bool:
+    """Whether `day` was a working day with fewer hours than the minimum (so late-night work went to it)."""
+    plan = team.plan_for(emp, day)
+    row = sheet.find(day)
+    if plan.off_label or (row and is_off_label(row.hours_text)):
+        return False
+    return seconds < plan.min_seconds
+
+
 def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry_run: bool = False) -> int:
     team = Team.from_env()
     settings, colors, reset = team.rule_settings(), team.colors(), team.escalation_reset()
@@ -40,8 +53,13 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
         log.warning("No matching active employees. Add employees in the dashboard (EMPLOYEES variable).")
         return 0
 
+    prev = day - dt.timedelta(days=1)
     with cfg.hubstaff() as hub:
         tracked = hub.daily_seconds(day)  # normalized Hubstaff name -> seconds
+        # Work between midnight and LATE_NIGHT_UNTIL counts for the day before if that day was short.
+        late_next = hub.late_night(day, cfg.timezone, cfg.late_night_until)  # early hours of day+1
+        tracked_prev = hub.daily_seconds(prev)
+        late_in = hub.late_night(prev, cfg.timezone, cfg.late_night_until)  # early hours of `day` itself
 
     gc = google_client(cfg.google_credentials)
     reader = ReportingReader(cfg.groq_model)
@@ -60,27 +78,36 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
             existing = sheet.find(day)
             off_label = plan.off_label
             # Respect an off day someone already typed into the sheet (e.g. "WEEK OFF")
-            typed = (existing.hours_text.strip() if existing else "")
-            if not off_label and typed and not TIME_RE.match(typed) and typed.lower() not in ("green", "yellow", "red", "white"):
-                off_label = typed
+            if not off_label and existing and is_off_label(existing.hours_text):
+                off_label = existing.hours_text.strip()
 
             note = ""
             if off_label:
                 result = decide(DayInput(0, plan.min_seconds, True, off_label=off_label), settings)
                 seconds, reason = None, ""
             else:
+                key = normalize_name(emp.hubstaff_name)
                 # People with no tracked time don't appear in the report: they count as 0.
-                seconds = tracked.get(normalize_name(emp.hubstaff_name), 0)
-                if normalize_name(emp.hubstaff_name) not in tracked:
+                seconds = tracked.get(key, 0)
+                if key not in tracked:
                     note = "not in Hubstaff report (no time, or Hubstaff name differs)"
+                # This day's own after-midnight hours already went to the day before: don't count them twice.
+                carried = late_in.get(key)
+                if carried and _was_short(team, emp, sheet, prev, tracked_prev.get(key, 0)):
+                    seconds = max(0, seconds - carried.seconds)
+                    note = f"{note} {format_seconds(carried.seconds)} after midnight counted for {prev}".strip()
+                late = late_next.get(key) if seconds < plan.min_seconds else None
+                late_seconds = late.seconds if late else 0
                 excerpt = reporting_excerpt(gc, emp.reporting_url, day, max_chars=cfg.report_max_chars)
-                finding = reader.read(emp.name, day, format_seconds(seconds), format_seconds(plan.min_seconds), excerpt)
+                finding = reader.read(emp.name, day, format_seconds(seconds + late_seconds),
+                                      format_seconds(plan.min_seconds), excerpt)
                 reason = finding.reason.strip()
                 prior_h, prior_r = sheet.prior_violations(day, reset)
                 result = decide(DayInput(
                     tracked_seconds=seconds, min_seconds=plan.min_seconds,
                     report_updated=finding.report_updated, reason=reason or None,
                     prior_hours_violations=prior_h, prior_report_violations=prior_r,
+                    late_seconds=late_seconds, late_until=_clock(late.until) if late else "",
                 ), settings)
 
             if not dry_run:

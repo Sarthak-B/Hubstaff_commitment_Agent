@@ -31,6 +31,17 @@ One continuous sheet per employee, header in row 1, one row per date. A missing 
 | Hours < minimum, no reason | `05:06:00` | **Yellow** → **Red** | — |
 | Off day (roster or already typed) | `WEEK OFF` / label | White | — |
 
+### Work after midnight ⚙
+If the day is short, time tracked after midnight (00:00 to **06:00** ⚙ `LATE_NIGHT_UNTIL`) the next morning is added to it:
+
+| Situation | Value | Colour | Note |
+|---|---|---|---|
+| Day + after-midnight ≥ minimum | `05:00:00 + 04:00:00` | **Green** | `Worked late till 4:00 AM (+4:00 after midnight)` |
+| Still short, reason found | `03:00:00 + 01:00:00` | White | Late note + reason |
+| Still short, no reason | `03:00:00 + 01:00:00` | **Yellow** → **Red** | Late note |
+
+Those hours are then taken off the next day's total, so they never count twice. A complete day keeps its after-midnight hours for the next day as usual.
+
 ## Column C — Reporting Sheet
 | Situation | Colour |
 |---|---|

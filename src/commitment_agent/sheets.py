@@ -14,6 +14,14 @@ from .rules import Cell, Mark, parse_hhmm
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 TIME_RE = re.compile(r"^\s*\d{1,2}:\d{2}(:\d{2})?\s*$")
+# "05:00:00 + 04:00:00": the day's hours plus work after midnight (written by the agent)
+LATE_RE = re.compile(r"^\s*\d{1,2}:\d{2}(:\d{2})?\s*\+\s*\d{1,2}:\d{2}(:\d{2})?\s*$")
+
+
+def is_off_label(typed: str) -> bool:
+    """Text typed in column B that marks an off day (WEEK OFF, CL...), not hours or a colour word."""
+    t = (typed or "").strip()
+    return bool(t) and not TIME_RE.match(t) and not LATE_RE.match(t) and t.lower() not in ("green", "yellow", "red", "white")
 
 
 def google_client(creds_info: dict) -> gspread.Client:

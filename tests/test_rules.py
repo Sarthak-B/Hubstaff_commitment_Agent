@@ -72,3 +72,29 @@ def test_date_mentions():
         assert mentions_date(text, pats), text
     for text in ["13/12/2026", "Dec 3", "123 December"]:
         assert not mentions_date(text, pats), text
+
+
+# ---- work after midnight
+
+def test_short_day_plus_late_night_reaching_minimum_is_green_with_note():
+    r = decide(DayInput(5 * 3600, 6 * 3600, True, late_seconds=4 * 3600, late_until="4:00 AM"))
+    assert r.hours.mark == Mark.GREEN
+    assert r.hours.value == "05:00:00 + 04:00:00"
+    assert r.hours.note == "Worked late till 4:00 AM (+4:00 after midnight)"
+    assert r.violations == []
+
+
+def test_late_night_still_short_without_reason_is_a_violation():
+    r = decide(DayInput(3 * 3600, 7 * 3600 + 1200, True, late_seconds=1800, late_until="12:30 AM"))
+    assert r.hours.mark == Mark.YELLOW and r.hours.value == "03:00:00 + 00:30:00"
+    assert r.hours.note.startswith("Worked late till 12:30 AM")
+
+
+def test_late_night_still_short_with_reason_is_white_with_both_notes():
+    r = decide(DayInput(3 * 3600, 6 * 3600, True, reason="Doctor visit", late_seconds=3600, late_until="1:00 AM"))
+    assert r.hours.mark == Mark.WHITE and "Doctor visit" in r.hours.note and "1:00 AM" in r.hours.note
+
+
+def test_late_night_ignored_when_day_is_already_complete():
+    r = decide(DayInput(8 * 3600, 6 * 3600, True, late_seconds=3600, late_until="1:00 AM"))
+    assert r.hours.value == "" and r.hours.note == ""

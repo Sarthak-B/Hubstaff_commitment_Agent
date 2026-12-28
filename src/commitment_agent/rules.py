@@ -38,6 +38,9 @@ class DayInput:
     off_label: str | None = None  # WEEK OFF / LEAVE / holiday name from the roster
     prior_hours_violations: int = 0
     prior_report_violations: int = 0
+    # Work after midnight on the next day, added when the day itself is short
+    late_seconds: int = 0
+    late_until: str = ""  # e.g. "4:10 AM"
 
 
 @dataclass
@@ -50,6 +53,11 @@ class DayResult:
 def format_seconds(seconds: int) -> str:
     seconds = max(0, int(seconds))
     return f"{seconds // 3600:02d}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
+
+
+def late_note(late_seconds: int, until: str) -> str:
+    h, m = late_seconds // 3600, late_seconds % 3600 // 60
+    return f"Worked late till {until} (+{h}:{m:02d} after midnight)"
 
 
 def parse_hhmm(text: str) -> int:
@@ -85,6 +93,17 @@ def decide(inp: DayInput, settings: Settings | None = None) -> DayResult:
     # Column B: working hours (hours are written only when short)
     if inp.tracked_seconds >= inp.min_seconds:
         result.hours = Cell("", Mark.GREEN, reason if s.note_on_green else "")
+    elif inp.late_seconds > 0:
+        # Short day, but they kept working after midnight: show "day + night" and judge the total.
+        total = inp.tracked_seconds + inp.late_seconds
+        text = f"{format_seconds(inp.tracked_seconds)} + {format_seconds(inp.late_seconds)}"
+        note = late_note(inp.late_seconds, inp.late_until)
+        if total >= inp.min_seconds:
+            result.hours = Cell(text, Mark.GREEN, note)
+        elif reason:
+            result.hours = Cell(text, Mark.WHITE, f"{note}\n\n{reason}")
+        else:
+            result.hours = Cell(text, violation("hours"), note)
     elif reason:
         result.hours = Cell(format_seconds(inp.tracked_seconds), Mark.WHITE, reason)
     else:

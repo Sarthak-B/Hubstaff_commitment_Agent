@@ -16,6 +16,7 @@ class Config:
     groq_model: str
     report_max_chars: int
     timezone: str
+    late_night_until: str  # work from midnight until this time counts for the day before (if it was short)
     quiet_logs: bool  # hide names/hours/reasons in console logs (public repos)
 
     def hubstaff(self):
@@ -33,6 +34,7 @@ class Config:
             # Free Groq tier allows ~8K tokens/min: keep each sheet excerpt well under that.
             report_max_chars=int(_get("REPORT_MAX_CHARS") or 16000),
             timezone=_get("TIMEZONE") or "Asia/Kolkata",
+            late_night_until=_get("LATE_NIGHT_UNTIL") or "06:00",
             quiet_logs=_get("QUIET_LOGS").lower() == "true",
         )
 
