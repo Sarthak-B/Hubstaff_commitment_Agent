@@ -26,10 +26,16 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--upload", default="", help="Encrypted image file (source=image)")
     i.add_argument("--out", required=True, help="Where to write the encrypted result")
 
+    n = sub.add_parser("rename-sheet", help="Rename a Google Sheet shared with the service account as Editor")
+    n.add_argument("--url", required=True, help="Sheet link")
+    n.add_argument("--title", required=True, help="New name")
+
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.cmd == "import-roster":
         return import_roster(args)
+    if args.cmd == "rename-sheet":
+        return rename_sheet(args)
     cfg = Config.from_env(need_google=args.cmd == "run")
 
     from .runner import run, yesterday
@@ -52,6 +58,35 @@ def main(argv: list[str] | None = None) -> int:
 
     failures = run(cfg, day, args.department, args.employee, args.dry_run)
     return 1 if failures else 0
+
+
+def rename_sheet(args) -> int:
+    import json
+    import os
+
+    import gspread
+
+    from .sheets import google_client
+
+    title = args.title.strip()
+    if not title:
+        logging.error("The new name is empty")
+        return 1
+    gc = google_client(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]))
+    try:
+        sh = gc.open_by_url(args.url.strip())
+        old = sh.title
+        sh.update_title(title)
+    except gspread.exceptions.APIError as e:
+        if e.response.status_code in (403, 404):
+            logging.error("The service account can't edit this sheet: share it with the service account as Editor.")
+            return 1
+        raise
+    except gspread.exceptions.NoValidUrlKeyFound:
+        logging.error("That is not a Google Sheets link")
+        return 1
+    print(f"Renamed '{old}' to '{title}'")
+    return 0
 
 
 def import_roster(args) -> int:
