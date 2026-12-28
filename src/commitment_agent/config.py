@@ -52,6 +52,8 @@ def _get(name: str) -> str:
 
 def _require(name: str) -> str:
     value = _get(name)
+    if value and name in ("HUBSTAFF_EMAIL", "HUBSTAFF_PASSWORD"):
+        value = value.strip("\r\n") if name == "HUBSTAFF_PASSWORD" else value.strip()  # pasted secrets often end in a newline
     if not value:
         raise SystemExit(f"Missing {name}: add it under GitHub repo Settings > Secrets and variables > Actions")
     return value

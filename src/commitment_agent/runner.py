@@ -56,8 +56,9 @@ def run(cfg: Config, day: dt.date, department: str = "", employee: str = "", dry
             existing = sheet.find(day)
             off_label = plan.off_label
             # Respect an off day someone already typed into the sheet (e.g. "WEEK OFF")
-            if not off_label and existing and existing.hours_text and not TIME_RE.match(existing.hours_text):
-                off_label = existing.hours_text
+            typed = (existing.hours_text.strip() if existing else "")
+            if not off_label and typed and not TIME_RE.match(typed) and typed.lower() not in ("green", "yellow", "red", "white"):
+                off_label = typed
 
             note = ""
             if off_label:

@@ -113,7 +113,7 @@ class Team:
 
     def colors(self) -> dict[Mark, dict]:
         return {
-            Mark.GREEN: _hex_to_rgb(self.setting("COLOR_GREEN", "#74F94B")),
+            Mark.GREEN: _hex_to_rgb(self.setting("COLOR_GREEN", "#00FF00")),
             Mark.YELLOW: _hex_to_rgb(self.setting("COLOR_YELLOW", "#FFFF00")),
             Mark.RED: _hex_to_rgb(self.setting("COLOR_RED", "#FF0000")),
             Mark.WHITE: {"red": 1, "green": 1, "blue": 1},
