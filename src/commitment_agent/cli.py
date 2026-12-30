@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from .runner import run, yesterday
 
-    day = dt.date.fromisoformat(args.date) if args.date else yesterday(cfg.timezone)
+    day = dt.date.fromisoformat(args.date) if getattr(args, "date", None) else yesterday(cfg.timezone)
 
     if args.cmd == "test-hubstaff":
         from .rules import format_seconds
