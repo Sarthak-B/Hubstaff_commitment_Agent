@@ -52,3 +52,10 @@ def test_line_matches_hr_calc_pattern():
 
 def test_one_hour_singular():
     assert xh.note_line(_w(MIN + H), H, False) == "Extra 1 hour (Hubstaff 8:20 tracked)"
+
+
+def test_week_off_mentioned_for_tomorrow_is_not_an_off_day():
+    tasks = "Today’s reporting: \r\nworking hrs: 8:30hrs\r\n\r\ntoday's tasks:\r\n- broadcast\r\n\r\ntomorrow's task-\r\n- weekoff\r"
+    assert xh.extra_seconds(8 * H + 30 * 60, MIN, tasks, "") == (70 * 60, False)
+    assert xh.extra_seconds(5 * H, MIN, "tomorrow's task - christmas holiday", "")[1] is False
+    assert xh.extra_seconds(5 * H, MIN, "worked on a week off\ntomorrow's task - x", "")[1] is True

@@ -28,6 +28,8 @@ from .hubstaff_api import HubstaffAPI, normalize_name
 log = logging.getLogger(__name__)
 
 OFF_RE = re.compile(r"WEEK\s*OFF|HOLIDAY|BUT WORKED", re.I)
+# "tomorrow's task - week off" is about the next day, not this one
+TOMORROW_RE = re.compile(r"tomorrow.?s?\s*tasks?\b.*", re.I | re.S)
 OURS_RE = re.compile(r"^\s*Extra [\d.]+ hours? \(Hubstaff[^\n]*\)\s*$", re.I)  # a line this job wrote
 EPOCH = dt.date(1899, 12, 30)  # Google Sheets date serial 0
 
@@ -50,7 +52,7 @@ def hhmm(seconds: int) -> str:
 
 def extra_seconds(worked: int, min_seconds: int, tasks: str, notes: str) -> tuple[int, bool]:
     """(extra seconds, off day?)"""
-    if OFF_RE.search(f"{tasks}\n{notes}"):
+    if OFF_RE.search(f"{TOMORROW_RE.sub('', tasks)}\n{notes}"):
         return worked, True
     return max(0, worked - min_seconds), False  # half days still need the full minimum
 
