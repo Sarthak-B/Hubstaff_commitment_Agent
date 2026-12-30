@@ -28,15 +28,32 @@ def _grid(sh: gspread.Spreadsheet, title: str) -> list[list[dict]]:
     return [rd.get("values", []) for rd in (meta["sheets"][0].get("data") or [{}])[0].get("rowData", [])]
 
 
-def source_formula(dr: str, first_row: int, tasks: str, notes: str, links: str) -> str:
+def source_formula(dr: str, first_row: int, tasks: str, notes: str, links: str, clean_tasks: bool = False) -> str:
+    """HR Calc!A8: date, tasks, notes, links of every dated row (dates before 2020 are typos)."""
     q = f"'{dr}'!"
     col = lambda c: f"{q}{c}{first_row}:{c}"
-    return (f"=FILTER(HSTACK({col('A')},{col(tasks)},{col(notes)},{col(links)}),"
-            f"ISNUMBER({col('A')}),LEN({col(tasks)}&{col(notes)})>0)")
+    task_col = col(tasks)
+    if clean_tasks:
+        # Free-form daily reports: drop carriage returns, the "Today's reporting / working hrs /
+        # today's tasks" header lines and everything from "tomorrow's task" on.
+        task_col = (f'ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(SUBSTITUTE({col(tasks)},CHAR(13),""),'
+                    f'"(?is)\\n\\s*tomorrow.?s tasks?.*$",""),'
+                    f'"(?im)^\\s*(today.?s reporting|working hrs|today.?s tasks?)[^\\n]*(\\n|$)",""),'
+                    f'"^\\s+|\\s+$",""))')
+    return (f"=FILTER(HSTACK({col('A')},{task_col},{col(notes)},{col(links)}),"
+            f"ISNUMBER({col('A')}),{col('A')}>=DATE(2020,1,1),LEN({col(tasks)}&{col(notes)})>0)")
+
+
+def rebuild_source(gc: gspread.Client, dest_url: str, tasks: str, notes: str, links: str, first_row: int,
+                   clean_tasks: bool) -> None:
+    dst = gc.open_by_url(dest_url)
+    dst.worksheet("HR Calc").update_acell(
+        "A8", source_formula(reporting_tab(dst).title, first_row, tasks, notes, links, clean_tasks))
 
 
 def copy_tabs(gc: gspread.Client, source_url: str, dest_url: str, label: str,
-              tasks: str = "B", notes: str = "C", links: str = "D", first_row: int = 6) -> None:
+              tasks: str = "B", notes: str = "C", links: str = "D", first_row: int = 6,
+              clean_tasks: bool = False) -> None:
     src, dst = gc.open_by_url(source_url), gc.open_by_url(dest_url)
     existing = {ws.title for ws in dst.worksheets()}
     if existing & set(TABS):
@@ -60,7 +77,7 @@ def copy_tabs(gc: gspread.Client, source_url: str, dest_url: str, label: str,
         ws.update_title(title)
         new_ids[title] = ws.id
 
-    formula_a8 = source_formula(dr.title, first_row, tasks, notes, links)
+    formula_a8 = source_formula(dr.title, first_row, tasks, notes, links, clean_tasks)
     requests = []
     for title in TABS:
         ws = dst.get_worksheet_by_id(new_ids[title])

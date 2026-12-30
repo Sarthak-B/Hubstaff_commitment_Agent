@@ -27,6 +27,14 @@ on:
       first_row:
         description: "First row with dates"
         default: "6"
+      clean_tasks:
+        description: "Tasks are free-form daily reports: tidy them"
+        type: boolean
+        default: false
+      only_source:
+        description: "Tabs already copied: only rebuild HR Calc's source formula"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +58,11 @@ jobs:
           IN_N: ${{ inputs.notes_col }}
           IN_L: ${{ inputs.links_col }}
           IN_ROW: ${{ inputs.first_row }}
-        run: >
-          python -m commitment_agent copy-hr-tabs --source "$IN_SOURCE" --dest "$IN_DEST" --label "$IN_LABEL"
-          --tasks-col "$IN_T" --notes-col "$IN_N" --links-col "$IN_L" --first-row "$IN_ROW"
+          IN_CLEAN: ${{ inputs.clean_tasks }}
+          IN_ONLY: ${{ inputs.only_source }}
+        run: |
+          args=(--source "$IN_SOURCE" --dest "$IN_DEST" --label "$IN_LABEL" --tasks-col "$IN_T"
+                --notes-col "$IN_N" --links-col "$IN_L" --first-row "$IN_ROW")
+          [ "$IN_CLEAN" = "true" ] && args+=(--clean-tasks)
+          [ "$IN_ONLY" = "true" ] && args+=(--only-source)
+          python -m commitment_agent copy-hr-tabs "${args[@]}"

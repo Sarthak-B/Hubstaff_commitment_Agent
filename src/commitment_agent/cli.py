@@ -44,6 +44,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--notes-col", default="C")
     c.add_argument("--links-col", default="D")
     c.add_argument("--first-row", type=int, default=6, help="First row of Daily Reporting holding dates")
+    c.add_argument("--clean-tasks", action="store_true", help="Tasks are free-form daily reports: tidy them")
+    c.add_argument("--only-source", action="store_true", help="Tabs already copied: only rebuild HR Calc!A8")
 
     n = sub.add_parser("rename-sheet", help="Rename a Google Sheet shared with the service account as Editor")
     n.add_argument("--url", required=True, help="Sheet link")
@@ -172,11 +174,16 @@ def copy_hr_tabs(args) -> int:
     import json
     import os
 
-    from .hr_tabs import copy_tabs
+    from .hr_tabs import copy_tabs, rebuild_source
     from .sheets import google_client
 
     gc = google_client(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]))
-    copy_tabs(gc, args.source, args.dest, args.label, args.tasks_col, args.notes_col, args.links_col, args.first_row)
+    if args.only_source:
+        rebuild_source(gc, args.dest, args.tasks_col, args.notes_col, args.links_col, args.first_row, args.clean_tasks)
+        print("Rebuilt HR Calc source formula")
+        return 0
+    copy_tabs(gc, args.source, args.dest, args.label, args.tasks_col, args.notes_col, args.links_col,
+              args.first_row, args.clean_tasks)
     print("Copied HR Overview and HR Calc")
     return 0
 
