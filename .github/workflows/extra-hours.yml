@@ -38,6 +38,7 @@ env:
   # name = Hubstaff name; notes_col = where "Extra ... hours" is written; since = first day to fill
   EXTRA_PEOPLE: ${{ vars.EXTRA_PEOPLE || '[{"name":"Aditya Bahuguna","url":"https://docs.google.com/spreadsheets/d/1msntrUoWbshZwZaJUTtD6oyh7Oco3Km7sf8kqb0We1I/edit","tasks_col":"B","notes_col":"C","since":"2026-07-27"},{"name":"Isha Yadav","url":"https://docs.google.com/spreadsheets/d/1VWm-hLVWmG6M4zgWLTUvWRwjw7S9kICLfrdMO-C3jGY/edit","tasks_col":"C","notes_col":"G","since":"2026-03-19"}]' }}
   EXTRA_MIN: ${{ vars.EXTRA_MIN || '7:20' }}
+  QUIET_LOGS: ${{ vars.SHOW_DETAILS_IN_LOGS == 'true' && 'false' || 'true' }}
 
 permissions:
   contents: read

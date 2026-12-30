@@ -8,6 +8,7 @@ assigned to an owner or manager.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import re
 import time
 from collections import defaultdict
@@ -22,6 +23,10 @@ PAGE_LIMIT = 500
 
 class HubstaffError(RuntimeError):
     pass
+
+
+class SlotsUnavailable(HubstaffError):
+    """Hubstaff won't give 10-minute activity slots for that time (too far back)."""
 
 
 @dataclass
@@ -96,6 +101,8 @@ class HubstaffAPI:
             if r.status_code == 401:
                 raise HubstaffError("Hubstaff rejected the token (expired, revoked, or its member left). "
                                     "Create a new one and update the HUBSTAFF_API_TOKEN secret.")
+            if r.status_code == 400 and path.endswith("/activities"):
+                raise SlotsUnavailable(r.text[:300])
             if r.status_code == 403:
                 raise HubstaffError(f"The Hubstaff token is not allowed to read {path}: assign it to an owner or manager.")
             r.raise_for_status()
@@ -137,9 +144,16 @@ class HubstaffAPI:
         h, m = (int(x) for x in until.split(":")[:2])
         start = dt.datetime.combine(nxt, dt.time(0, 0), zone).astimezone(dt.timezone.utc)
         stop = dt.datetime.combine(nxt, dt.time(h, m), zone).astimezone(dt.timezone.utc)
-        slots = self._all(f"/organizations/{self.org_id}/activities", "activities",
-                          {"time_slot[start]": start.isoformat().replace("+00:00", "Z"),
-                           "time_slot[stop]": stop.isoformat().replace("+00:00", "Z")})
+        try:
+            slots = self._all(f"/organizations/{self.org_id}/activities", "activities",
+                              {"time_slot[start]": start.isoformat().replace("+00:00", "Z"),
+                               "time_slot[stop]": stop.isoformat().replace("+00:00", "Z")})
+        except SlotsUnavailable as e:
+            # Older than Hubstaff keeps 10-minute slots: no after-midnight split, daily totals only.
+            if not getattr(self, "_warned_slots", False):
+                logging.getLogger(__name__).warning("No 10-minute Hubstaff data for %s and earlier days: %s", nxt, e)
+                self._warned_slots = True
+            return {}
         return sum_late_night(slots, self.names, tz)
 
     def daily_seconds(self, day: dt.date) -> dict[str, int]:
