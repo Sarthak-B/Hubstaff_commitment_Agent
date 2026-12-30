@@ -25,9 +25,9 @@ def test_off_day_counts_every_hour():
     assert xh.note_line(_w(5 * H + 2 * 60), extra, off) == "Extra 5 hours (Hubstaff 5:02 tracked on an off day)"
 
 
-def test_half_day_halves_the_minimum():
-    extra, _ = xh.extra_seconds(5 * H, MIN, "", "HALF DAY DUE TO COLLEGE WORK")
-    assert extra == 5 * H - MIN // 2
+def test_half_day_still_needs_the_full_minimum():
+    assert xh.extra_seconds(6 * H + 29 * 60, MIN, "Half Day Due to Cllg Task", "")[0] == 0
+    assert xh.extra_seconds(8 * H, MIN, "", "HALF DAY DUE TO COLLEGE WORK")[0] == 40 * 60
 
 
 def test_nothing_below_a_quarter_hour():

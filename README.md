@@ -81,7 +81,7 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 ## Extra hours (Aditya Bahuguna)
 The **Extra hours** workflow writes one person's extra Hubstaff hours into the Notes column of their reporting sheet's **Daily Reporting** tab, as `Extra 2.25 hours (Hubstaff 9:37 tracked, worked till 1:40 AM)`. Its HR Calc / HR Overview tabs read that line.
 - A day's hours: Hubstaff time that day, with work from midnight to 6:00 AM counted for the night before.
-- Extra: hours above `EXTRA_MIN` (7:20); every hour on a week off or holiday (from the row's notes or tasks); half the minimum on a half day. Rounded to 0.25 h; nothing under 0.25 h.
+- Extra: hours above `EXTRA_MIN` (7:20); every hour on a week off or holiday (from the row's notes or tasks). Half days are treated like normal days. Rounded to 0.25 h; nothing under 0.25 h.
 - Runs at about 07:15, 12:15 and 19:15 IST and redoes the last 4 days each time. Re-running replaces its own line and keeps everything else in the cell. Run it by hand with a date range to backfill.
 - Variables: `EXTRA_SHEET_URL`, `EXTRA_HUBSTAFF_NAME`, `EXTRA_MIN`. The sheet must be shared with the service account as Editor.
 

@@ -9,7 +9,7 @@ Rules:
 - A day's work = Hubstaff time that day, minus 00:00-06:00 that morning (it belongs to the day
   before), plus 00:00-06:00 the next morning (late night).
 - Off day (WEEK OFF / HOLIDAY in the row's notes or tasks): every hour is extra.
-  Half day: the minimum is halved. Otherwise: hours above the minimum.
+  Any other day, half days included: only hours above the minimum (7:20).
 - Rounded to the nearest 0.25 h; nothing is written below 0.25 h.
 - Re-running replaces the line it wrote before; anything else in the cell is kept.
 """
@@ -28,7 +28,6 @@ from .hubstaff_api import HubstaffAPI, normalize_name
 log = logging.getLogger(__name__)
 
 OFF_RE = re.compile(r"WEEK\s*OFF|HOLIDAY|BUT WORKED", re.I)
-HALF_RE = re.compile(r"HALF\s*DAY", re.I)
 OURS_RE = re.compile(r"^\s*Extra [\d.]+ hours? \(Hubstaff[^\n]*\)\s*$", re.I)  # a line this job wrote
 EPOCH = dt.date(1899, 12, 30)  # Google Sheets date serial 0
 
@@ -51,11 +50,9 @@ def hhmm(seconds: int) -> str:
 
 def extra_seconds(worked: int, min_seconds: int, tasks: str, notes: str) -> tuple[int, bool]:
     """(extra seconds, off day?)"""
-    text = f"{tasks}\n{notes}"
-    if OFF_RE.search(text):
+    if OFF_RE.search(f"{tasks}\n{notes}"):
         return worked, True
-    minimum = min_seconds // 2 if HALF_RE.search(text) else min_seconds
-    return max(0, worked - minimum), False
+    return max(0, worked - min_seconds), False  # half days still need the full minimum
 
 
 def note_line(w: DayWork, extra: int, off_day: bool) -> str:
