@@ -98,14 +98,25 @@ def reporting_tab(sh: gspread.Spreadsheet) -> gspread.Worksheet:
     raise ValueError("No 'Daily Reporting' tab in the reporting sheet")
 
 
+def _col(letter: str) -> int:
+    """'A' -> 0, 'G' -> 6"""
+    return gspread.utils.a1_to_rowcol(f"{letter}1")[1] - 1
+
+
 def run(hub: HubstaffAPI, gc: gspread.Client, url: str, name: str, days: list[dt.date], min_seconds: int,
-        tz: str, until: str, dry_run: bool = False) -> dict[str, int]:
+        tz: str, until: str, dry_run: bool = False, tasks_col: str = "B", notes_col: str = "C") -> dict[str, int]:
+    """Dates are read from column A; `tasks_col` and `notes_col` say where the tasks and notes are."""
+    if normalize_name(name) not in {normalize_name(n) for n in hub.names.values()}:
+        raise ValueError(f"'{name}' is not a member in Hubstaff: check the Hubstaff name")
     ws = reporting_tab(gc.open_by_url(url))
-    grid = ws.get("A1:C", value_render_option=gspread.utils.ValueRenderOption.unformatted)
+    ti, ni = _col(tasks_col), _col(notes_col)
+    last = gspread.utils.rowcol_to_a1(1, max(ti, ni) + 1).rstrip("1")
+    grid = ws.get(f"A1:{last}", value_render_option=gspread.utils.ValueRenderOption.unformatted)
+    cell = lambda r, i: str(r[i]) if len(r) > i and r[i] is not None else ""
     rows: dict[dt.date, tuple[int, str, str]] = {}
     for i, r in enumerate(grid, start=1):
         if r and isinstance(r[0], (int, float)) and 30000 < r[0] < 80000:
-            rows[EPOCH + dt.timedelta(days=int(r[0]))] = (i, str(r[1]) if len(r) > 1 else "", str(r[2]) if len(r) > 2 else "")
+            rows[EPOCH + dt.timedelta(days=int(r[0]))] = (i, cell(r, ti), cell(r, ni))
 
     work = day_work(hub, name, days, tz, until)
     updates, stats = [], {"written": 0, "unchanged": 0, "no_row": 0, "days_with_extra": 0}
@@ -121,7 +132,7 @@ def run(hub: HubstaffAPI, gc: gspread.Client, url: str, name: str, days: list[dt
         if new == (notes or "").rstrip("\n") or new == notes:
             stats["unchanged"] += 1
             continue
-        updates.append({"range": f"C{row}", "values": [[new]]})
+        updates.append({"range": f"{notes_col}{row}", "values": [[new]]})
         stats["written"] += 1
     if updates and not dry_run:
         ws.batch_update(updates, value_input_option="RAW")

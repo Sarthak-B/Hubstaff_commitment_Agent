@@ -1,0 +1,55 @@
+name: Copy HR tabs
+
+# Manual: copies the HR Overview + HR Calc tabs from one reporting sheet into another.
+# Both sheets must be shared with the service account (the destination as Editor).
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Reporting sheet that has the HR tabs"
+        required: true
+        default: "https://docs.google.com/spreadsheets/d/1msntrUoWbshZwZaJUTtD6oyh7Oco3Km7sf8kqb0We1I/edit"
+      dest:
+        description: "Reporting sheet to add them to"
+        required: true
+      label:
+        description: "Subtitle, e.g. Isha  ·  DM Associate"
+        required: true
+      tasks_col:
+        description: "Tasks column in its Daily Reporting tab"
+        default: "B"
+      notes_col:
+        description: "Notes column (extra hours go here)"
+        default: "C"
+      links_col:
+        description: "Links column"
+        default: "D"
+      first_row:
+        description: "First row with dates"
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          IN_SOURCE: ${{ inputs.source }}
+          IN_DEST: ${{ inputs.dest }}
+          IN_LABEL: ${{ inputs.label }}
+          IN_T: ${{ inputs.tasks_col }}
+          IN_N: ${{ inputs.notes_col }}
+          IN_L: ${{ inputs.links_col }}
+          IN_ROW: ${{ inputs.first_row }}
+        run: >
+          python -m commitment_agent copy-hr-tabs --source "$IN_SOURCE" --dest "$IN_DEST" --label "$IN_LABEL"
+          --tasks-col "$IN_T" --notes-col "$IN_N" --links-col "$IN_L" --first-row "$IN_ROW"

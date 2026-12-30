@@ -34,6 +34,16 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--start", help="YYYY-MM-DD; default 3 days before yesterday")
     x.add_argument("--end", help="YYYY-MM-DD; default yesterday")
     x.add_argument("--dry-run", action="store_true", help="Work it out, but write nothing")
+    x.add_argument("--person", default="", help="Only this person (Hubstaff name); default everyone in EXTRA_PEOPLE")
+
+    c = sub.add_parser("copy-hr-tabs", help="Copy the HR Overview + HR Calc tabs into another reporting sheet")
+    c.add_argument("--source", required=True, help="Reporting sheet that has the tabs")
+    c.add_argument("--dest", required=True, help="Reporting sheet to add them to")
+    c.add_argument("--label", required=True, help="Subtitle, e.g. 'Isha  ·  DM Associate'")
+    c.add_argument("--tasks-col", default="B")
+    c.add_argument("--notes-col", default="C")
+    c.add_argument("--links-col", default="D")
+    c.add_argument("--first-row", type=int, default=6, help="First row of Daily Reporting holding dates")
 
     n = sub.add_parser("rename-sheet", help="Rename a Google Sheet shared with the service account as Editor")
     n.add_argument("--url", required=True, help="Sheet link")
@@ -43,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.cmd == "import-roster":
         return import_roster(args)
+    if args.cmd == "copy-hr-tabs":
+        return copy_hr_tabs(args)
     if args.cmd == "rename-sheet":
         return rename_sheet(args)
     cfg = Config.from_env(need_google=args.cmd in ("run", "remind", "extra-hours"))
@@ -110,32 +122,62 @@ def remind(cfg: Config, day: dt.date, dry_run: bool) -> int:
 
 
 def extra_hours(cfg: Config, args) -> int:
+    import json
     import os
 
     from . import extra_hours as xh
+    from .hubstaff_api import normalize_name
     from .rules import parse_hhmm
     from .runner import _summary, yesterday
     from .sheets import google_client
 
     env = lambda k, d="": os.environ.get(k, "").strip() or d
-    url, name = env("EXTRA_SHEET_URL"), env("EXTRA_HUBSTAFF_NAME")
-    if not url or not name:
-        logging.error("Set EXTRA_SHEET_URL and EXTRA_HUBSTAFF_NAME")
+    people = json.loads(env("EXTRA_PEOPLE", "[]"))
+    if not people and env("EXTRA_SHEET_URL") and env("EXTRA_HUBSTAFF_NAME"):
+        people = [{"name": env("EXTRA_HUBSTAFF_NAME"), "url": env("EXTRA_SHEET_URL")}]
+    if args.person:
+        people = [p for p in people if normalize_name(p["name"]) == normalize_name(args.person)]
+    if not people:
+        logging.error("Nobody to do: set EXTRA_PEOPLE (or --person matches nobody)")
         return 1
     end = dt.date.fromisoformat(args.end) if args.end else yesterday(cfg.timezone)
     start = dt.date.fromisoformat(args.start) if args.start else end - dt.timedelta(days=3)
     if start > end or (end - start).days > 400:
         logging.error("Bad date range %s to %s", start, end)
         return 1
-    days = [start + dt.timedelta(days=k) for k in range((end - start).days + 1)]
+    gc, failures, lines = google_client(cfg.google_credentials), 0, []
     with cfg.hubstaff() as hub:
-        stats = xh.run(hub, google_client(cfg.google_credentials), url, name, days,
-                       parse_hhmm(env("EXTRA_MIN", "7:20")), cfg.timezone, cfg.late_night_until, args.dry_run)
-    msg = (f"Extra hours {start} to {end}{' (dry run)' if args.dry_run else ''}: {stats['days_with_extra']} days with extra hours, "
-           f"{stats['written']} cells {'to update' if args.dry_run else 'updated'}, {stats['unchanged']} unchanged, "
-           f"{stats['no_row']} dates not in the sheet")
-    print(msg)
-    _summary([f"### {msg}"])
+        for n, p in enumerate(people, start=1):
+            first = max(start, dt.date.fromisoformat(p["since"])) if p.get("since") else start
+            days = [first + dt.timedelta(days=k) for k in range((end - first).days + 1)]
+            who = f"person {n}/{len(people)}" if cfg.quiet_logs else p["name"]
+            try:
+                st = xh.run(hub, gc, p["url"], p["name"], days, parse_hhmm(p.get("min") or env("EXTRA_MIN", "7:20")),
+                            cfg.timezone, cfg.late_night_until, args.dry_run,
+                            p.get("tasks_col", "B"), p.get("notes_col", "C"))
+                msg = (f"{who}: {st['days_with_extra']} days with extra hours, {st['written']} cells "
+                       f"{'to update' if args.dry_run else 'updated'}, {st['unchanged']} unchanged, "
+                       f"{st['no_row']} dates without a row")
+            except Exception as e:
+                failures += 1
+                logging.exception("%s failed", who)
+                msg = f"{who}: FAILED ({type(e).__name__}: {str(e)[:150]})"
+            lines.append(msg)
+            print(msg)
+    _summary([f"### Extra hours {start} to {end}{' (dry run)' if args.dry_run else ''}", "", *[f"- {l}" for l in lines]])
+    return 1 if failures else 0
+
+
+def copy_hr_tabs(args) -> int:
+    import json
+    import os
+
+    from .hr_tabs import copy_tabs
+    from .sheets import google_client
+
+    gc = google_client(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]))
+    copy_tabs(gc, args.source, args.dest, args.label, args.tasks_col, args.notes_col, args.links_col, args.first_row)
+    print("Copied HR Overview and HR Calc")
     return 0
 
 

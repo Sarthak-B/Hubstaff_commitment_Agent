@@ -1,7 +1,7 @@
 name: Extra hours
 
-# Writes Aditya Bahuguna's extra Hubstaff hours into the Notes column of his reporting sheet
-# ("Extra 2.25 hours (...)"), which its HR Calc / HR Overview tabs read.
+# Writes each person's extra Hubstaff hours into the Notes column of their reporting sheet
+# ("Extra 2.25 hours (...)"), which its HR Calc / HR Overview tabs read. People: EXTRA_PEOPLE.
 # Each run redoes the last 4 days (safe to repeat), so GitHub's late starts don't matter:
 # it is scheduled three times a day, after the 6:00 AM IST late-night cutoff.
 on:
@@ -16,6 +16,9 @@ on:
         required: false
       end:
         description: "To date (YYYY-MM-DD). Empty = yesterday"
+        required: false
+      person:
+        description: "Only this person (Hubstaff name). Empty = everyone"
         required: false
       dry_run:
         description: "Work it out, but write nothing"
@@ -32,8 +35,8 @@ env:
   HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
   TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
   LATE_NIGHT_UNTIL: ${{ vars.LATE_NIGHT_UNTIL || '06:00' }}
-  EXTRA_SHEET_URL: ${{ vars.EXTRA_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1msntrUoWbshZwZaJUTtD6oyh7Oco3Km7sf8kqb0We1I/edit' }}
-  EXTRA_HUBSTAFF_NAME: ${{ vars.EXTRA_HUBSTAFF_NAME || 'Aditya Bahuguna' }}
+  # name = Hubstaff name; notes_col = where "Extra ... hours" is written; since = first day to fill
+  EXTRA_PEOPLE: ${{ vars.EXTRA_PEOPLE || '[{"name":"Aditya Bahuguna","url":"https://docs.google.com/spreadsheets/d/1msntrUoWbshZwZaJUTtD6oyh7Oco3Km7sf8kqb0We1I/edit","tasks_col":"B","notes_col":"C","since":"2026-07-27"},{"name":"Isha Yadav","url":"https://docs.google.com/spreadsheets/d/1VWm-hLVWmG6M4zgWLTUvWRwjw7S9kICLfrdMO-C3jGY/edit","tasks_col":"C","notes_col":"G","since":"2026-03-19"}]' }}
   EXTRA_MIN: ${{ vars.EXTRA_MIN || '7:20' }}
 
 permissions:
@@ -53,9 +56,11 @@ jobs:
           IN_START: ${{ inputs.start }}
           IN_END: ${{ inputs.end }}
           IN_DRY: ${{ inputs.dry_run }}
+          IN_PERSON: ${{ inputs.person }}
         run: |
           args=()
           [ -n "$IN_START" ] && args+=(--start "$IN_START")
           [ -n "$IN_END" ] && args+=(--end "$IN_END")
           [ "$IN_DRY" = "true" ] && args+=(--dry-run)
+          [ -n "$IN_PERSON" ] && args+=(--person "$IN_PERSON")
           python -m commitment_agent extra-hours "${args[@]}"
