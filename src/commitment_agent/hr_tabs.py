@@ -36,10 +36,13 @@ def source_formula(dr: str, first_row: int, tasks: str, notes: str, links: str, 
     if clean_tasks:
         # Free-form daily reports: drop carriage returns, the "Today's reporting / working hrs /
         # today's tasks" header lines and everything from "tomorrow's task" on.
-        task_col = (f'ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(SUBSTITUTE({col(tasks)},CHAR(13),""),'
+        # "- task" lines become "1. task", which HR Calc turns into bullets.
+        task_col = (f'ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE('
+                    f'SUBSTITUTE({col(tasks)},CHAR(13),""),'
                     f'"(?is)\\n\\s*tomorrow.?s tasks?.*$",""),'
                     f'"(?im)^\\s*(today.?s reporting|working hrs|today.?s tasks?)[^\\n]*(\\n|$)",""),'
-                    f'"^\\s+|\\s+$",""))')
+                    f'"^\\s+|\\s+$",""),'
+                    f'"(?m)^[ \\t]*[-•*][ \\t]*","1. "))')
     return (f"=FILTER(HSTACK({col('A')},{task_col},{col(notes)},{col(links)}),"
             f"ISNUMBER({col('A')}),{col('A')}>=DATE(2020,1,1),LEN({col(tasks)}&{col(notes)})>0)")
 

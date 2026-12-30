@@ -12,14 +12,13 @@ def test_source_formula_for_other_layout():
 
 def test_clean_tasks_regexes_do_what_they_say():
     f = source_formula("Daily Reporting ", 2, "C", "G", "D", clean_tasks=True)
-    pats = [p.replace("\\\\", "\\") for p in re.findall(r'"(\(\?[a-z]+\)[^"]*|\^[^"]*)"', f)]
-    text = "Today’s reporting: \nworking hrs: 7:30hrs  (hubstaff) \n\ntoday's tasks:\n- replay broadcast\n- sms\n\ntomorrow's task-\n-  next event"
-    out = text
-    for p in pats:
-        flags = 0
-        m = re.match(r"\(\?([a-z]+)\)", p)
+    steps = re.findall(r'"((?:\(\?[a-z]+\)|\^)[^"]*)","([^"]*)"', f)
+    assert len(steps) == 4
+    out = "Today’s reporting: \nworking hrs: 7:30hrs  (hubstaff) \n\ntoday's tasks:\n- replay broadcast\n-sms\n\ntomorrow's task-\n-  next event"
+    for pat, repl in steps:
+        flags, m = 0, re.match(r"\(\?([a-z]+)\)", pat)
         if m:
             flags = (re.I if "i" in m[1] else 0) | (re.S if "s" in m[1] else 0) | (re.M if "m" in m[1] else 0)
-            p = p[m.end():]
-        out = re.sub(p, "", out, flags=flags)
-    assert out == "- replay broadcast\n- sms"
+            pat = pat[m.end():]
+        out = re.sub(pat, repl, out, flags=flags)
+    assert out == "1. replay broadcast\n1. sms"
