@@ -78,6 +78,13 @@ On **Roster & Leave**, choose **Google Sheet** or **Photo**. The **Import roster
 - Because the repo is public, the request, the photo and the result are encrypted: the dashboard makes a key per import and wraps it with the public key in the HTML. Only the workflow (with `ROSTER_IMPORT_PRIVATE_KEY`) and your browser can read them. Files pass through the `roster-imports` branch and are deleted after use.
 - To replace the key pair: generate an RSA key (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072`), put the private PEM in the secret, and the public key (base64 SPKI) in `IMPORT_PUBKEY` in the dashboard HTML.
 
+## Extra hours (Aditya Bahuguna)
+The **Extra hours** workflow writes one person's extra Hubstaff hours into the Notes column of their reporting sheet's **Daily Reporting** tab, as `Extra 2.25 hours (Hubstaff 9:37 tracked, worked till 1:40 AM)`. Its HR Calc / HR Overview tabs read that line.
+- A day's hours: Hubstaff time that day, with work from midnight to 6:00 AM counted for the night before.
+- Extra: hours above `EXTRA_MIN` (7:20); every hour on a week off or holiday (from the row's notes or tasks); half the minimum on a half day. Rounded to 0.25 h; nothing under 0.25 h.
+- Runs at about 07:15, 12:15 and 19:15 IST and redoes the last 4 days each time. Re-running replaces its own line and keeps everything else in the cell. Run it by hand with a date range to backfill.
+- Variables: `EXTRA_SHEET_URL`, `EXTRA_HUBSTAFF_NAME`, `EXTRA_MIN`. The sheet must be shared with the service account as Editor.
+
 ## Things to know
 - **On-time reporting** is judged by what the reporting sheet contains when marking starts at 11:15. A manual re-run later in the day sees later entries.
 - **Reminders** go only to people with a reporting and commitment link, not on an off day, whose reporting sheet doesn't mention yesterday's date anywhere yet.
