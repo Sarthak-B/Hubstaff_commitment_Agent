@@ -1,0 +1,61 @@
+name: Extra hours
+
+# Writes Aditya Bahuguna's extra Hubstaff hours into the Notes column of his reporting sheet
+# ("Extra 2.25 hours (...)"), which its HR Calc / HR Overview tabs read.
+# Each run redoes the last 4 days (safe to repeat), so GitHub's late starts don't matter:
+# it is scheduled three times a day, after the 6:00 AM IST late-night cutoff.
+on:
+  schedule:
+    - cron: "45 1 * * *"  # 07:15 IST
+    - cron: "45 6 * * *"  # 12:15 IST
+    - cron: "45 13 * * *" # 19:15 IST
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "From date (YYYY-MM-DD). Empty = 3 days before end"
+        required: false
+      end:
+        description: "To date (YYYY-MM-DD). Empty = yesterday"
+        required: false
+      dry_run:
+        description: "Work it out, but write nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: extra-hours
+  cancel-in-progress: false
+
+env:
+  GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+  HUBSTAFF_API_TOKEN: ${{ secrets.HUBSTAFF_API_TOKEN }}
+  HUBSTAFF_ORG_ID: ${{ vars.HUBSTAFF_ORG_ID }}
+  TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+  LATE_NIGHT_UNTIL: ${{ vars.LATE_NIGHT_UNTIL || '06:00' }}
+  EXTRA_SHEET_URL: ${{ vars.EXTRA_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1msntrUoWbshZwZaJUTtD6oyh7Oco3Km7sf8kqb0We1I/edit' }}
+  EXTRA_HUBSTAFF_NAME: ${{ vars.EXTRA_HUBSTAFF_NAME || 'Aditya Bahuguna' }}
+  EXTRA_MIN: ${{ vars.EXTRA_MIN || '7:20' }}
+
+permissions:
+  contents: read
+
+jobs:
+  extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - env:
+          IN_START: ${{ inputs.start }}
+          IN_END: ${{ inputs.end }}
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          [ -n "$IN_START" ] && args+=(--start "$IN_START")
+          [ -n "$IN_END" ] && args+=(--end "$IN_END")
+          [ "$IN_DRY" = "true" ] && args+=(--dry-run)
+          python -m commitment_agent extra-hours "${args[@]}"

@@ -30,6 +30,11 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--date", help="YYYY-MM-DD; default yesterday")
     m.add_argument("--dry-run", action="store_true", help="Find who would be reminded, but send nothing")
 
+    x = sub.add_parser("extra-hours", help="Write one person's extra Hubstaff hours into their reporting sheet's Notes")
+    x.add_argument("--start", help="YYYY-MM-DD; default 3 days before yesterday")
+    x.add_argument("--end", help="YYYY-MM-DD; default yesterday")
+    x.add_argument("--dry-run", action="store_true", help="Work it out, but write nothing")
+
     n = sub.add_parser("rename-sheet", help="Rename a Google Sheet shared with the service account as Editor")
     n.add_argument("--url", required=True, help="Sheet link")
     n.add_argument("--title", required=True, help="New name")
@@ -40,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         return import_roster(args)
     if args.cmd == "rename-sheet":
         return rename_sheet(args)
-    cfg = Config.from_env(need_google=args.cmd in ("run", "remind"))
+    cfg = Config.from_env(need_google=args.cmd in ("run", "remind", "extra-hours"))
 
     from .runner import run, yesterday
 
@@ -64,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "remind":
         return remind(cfg, day, args.dry_run)
+    if args.cmd == "extra-hours":
+        return extra_hours(cfg, args)
 
     failures = run(cfg, day, args.department, args.employee, args.dry_run)
     return 1 if failures else 0
@@ -99,6 +106,36 @@ def remind(cfg: Config, day: dt.date, dry_run: bool) -> int:
     sent = reminders.send(due, day, deadline_label, sender, password)
     _summary(lines + ["", f"Sent {sent} reminders from {sender}."])
     print(f"Sent {sent} reminders")
+    return 0
+
+
+def extra_hours(cfg: Config, args) -> int:
+    import os
+
+    from . import extra_hours as xh
+    from .rules import parse_hhmm
+    from .runner import _summary, yesterday
+    from .sheets import google_client
+
+    env = lambda k, d="": os.environ.get(k, "").strip() or d
+    url, name = env("EXTRA_SHEET_URL"), env("EXTRA_HUBSTAFF_NAME")
+    if not url or not name:
+        logging.error("Set EXTRA_SHEET_URL and EXTRA_HUBSTAFF_NAME")
+        return 1
+    end = dt.date.fromisoformat(args.end) if args.end else yesterday(cfg.timezone)
+    start = dt.date.fromisoformat(args.start) if args.start else end - dt.timedelta(days=3)
+    if start > end or (end - start).days > 400:
+        logging.error("Bad date range %s to %s", start, end)
+        return 1
+    days = [start + dt.timedelta(days=k) for k in range((end - start).days + 1)]
+    with cfg.hubstaff() as hub:
+        stats = xh.run(hub, google_client(cfg.google_credentials), url, name, days,
+                       parse_hhmm(env("EXTRA_MIN", "7:20")), cfg.timezone, cfg.late_night_until, args.dry_run)
+    msg = (f"Extra hours {start} to {end}{' (dry run)' if args.dry_run else ''}: {stats['days_with_extra']} days with extra hours, "
+           f"{stats['written']} cells {'to update' if args.dry_run else 'updated'}, {stats['unchanged']} unchanged, "
+           f"{stats['no_row']} dates not in the sheet")
+    print(msg)
+    _summary([f"### {msg}"])
     return 0
 
 
