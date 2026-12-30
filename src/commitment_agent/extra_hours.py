@@ -78,16 +78,18 @@ def merge_note(existing: str, line: str) -> str:
 
 
 def day_work(hub: HubstaffAPI, name: str, days: list[dt.date], tz: str, until: str) -> dict[dt.date, DayWork]:
-    key = normalize_name(name)
-    daily = {d: hub.daily_seconds(d).get(key, 0) for d in days}
+    key, uid = normalize_name(name), hub.user_id(name)
+    daily = hub.daily_range(uid, min(days), max(days))
     early = {}  # date X -> work between 00:00 and `until` on X
-    for d in sorted(set(days) | {d + dt.timedelta(days=1) for d in days}):
-        early[d] = hub.late_night(d - dt.timedelta(days=1), tz, until).get(key)
+    # Newest first, so once Hubstaff says 10-minute data is gone, older days skip the call.
+    for d in sorted(set(days) | {d + dt.timedelta(days=1) for d in days}, reverse=True):
+        early[d] = hub.late_night(d - dt.timedelta(days=1), tz, until, uid).get(key)
     out = {}
     for d in days:
         this_morning, next_morning = early.get(d), early.get(d + dt.timedelta(days=1))
-        worked = daily[d] - (this_morning.seconds if this_morning else 0) + (next_morning.seconds if next_morning else 0)
-        out[d] = DayWork(d, daily[d], max(0, worked), next_morning.until if next_morning else None)
+        tracked = daily.get(d, 0)
+        worked = tracked - (this_morning.seconds if this_morning else 0) + (next_morning.seconds if next_morning else 0)
+        out[d] = DayWork(d, tracked, max(0, worked), next_morning.until if next_morning else None)
     return out
 
 

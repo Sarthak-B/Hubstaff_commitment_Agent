@@ -138,23 +138,46 @@ class HubstaffAPI:
         """Normalized member name -> email, for everyone the token can see."""
         return {normalize_name(n): self.emails[uid] for uid, n in self.names.items() if uid in self.emails}
 
-    def late_night(self, day: dt.date, tz: str, until: str = "06:00") -> dict[str, LateNight]:
+    def user_id(self, name: str) -> int | None:
+        key = normalize_name(name)
+        return next((uid for uid, n in self.names.items() if normalize_name(n) == key), None)
+
+    def late_night(self, day: dt.date, tz: str, until: str = "06:00",
+                   user_id: int | None = None) -> dict[str, LateNight]:
         """Work tracked after midnight following `day` (00:00 to `until` on day+1, local time)."""
         zone, nxt = ZoneInfo(tz), day + dt.timedelta(days=1)
+        floor = getattr(self, "_slot_floor", None)
+        if floor and nxt <= floor:
+            return {}  # older than Hubstaff keeps 10-minute slots
         h, m = (int(x) for x in until.split(":")[:2])
         start = dt.datetime.combine(nxt, dt.time(0, 0), zone).astimezone(dt.timezone.utc)
         stop = dt.datetime.combine(nxt, dt.time(h, m), zone).astimezone(dt.timezone.utc)
+        params = {"time_slot[start]": start.isoformat().replace("+00:00", "Z"),
+                  "time_slot[stop]": stop.isoformat().replace("+00:00", "Z")}
+        if user_id:
+            params["user_ids[]"] = user_id
         try:
-            slots = self._all(f"/organizations/{self.org_id}/activities", "activities",
-                              {"time_slot[start]": start.isoformat().replace("+00:00", "Z"),
-                               "time_slot[stop]": stop.isoformat().replace("+00:00", "Z")})
+            slots = self._all(f"/organizations/{self.org_id}/activities", "activities", params)
         except SlotsUnavailable as e:
             # Older than Hubstaff keeps 10-minute slots: no after-midnight split, daily totals only.
-            if not getattr(self, "_warned_slots", False):
-                logging.getLogger(__name__).warning("No 10-minute Hubstaff data for %s and earlier days: %s", nxt, e)
-                self._warned_slots = True
+            logging.getLogger(__name__).warning("No 10-minute Hubstaff data for %s and earlier days: %s", nxt, e)
+            m_ = re.search(r"retention limit date of (\d{4}-\d{2}-\d{2})", str(e))
+            self._slot_floor = dt.date.fromisoformat(m_[1]) - dt.timedelta(days=1) if m_ else nxt
             return {}
         return sum_late_night(slots, self.names, tz)
+
+    def daily_range(self, user_id: int, start: dt.date, stop: dt.date) -> dict[dt.date, int]:
+        """date -> tracked seconds for one member, fetched 31 days at a time."""
+        out: dict[dt.date, int] = defaultdict(int)
+        a = start
+        while a <= stop:
+            b = min(stop, a + dt.timedelta(days=30))
+            for r in self._all(f"/organizations/{self.org_id}/activities/daily", "daily_activities",
+                               {"date[start]": a.isoformat(), "date[stop]": b.isoformat(), "user_ids[]": user_id}):
+                if r.get("user_id") == user_id:
+                    out[dt.date.fromisoformat(r["date"])] += int(r.get("tracked") or 0)
+            a = b + dt.timedelta(days=1)
+        return dict(out)
 
     def daily_seconds(self, day: dt.date) -> dict[str, int]:
         """Normalized member name -> tracked seconds for `day`."""
